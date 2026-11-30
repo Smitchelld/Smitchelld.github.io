@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 90%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -138,9 +138,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Postęp do MVP</div><div class="stat-v">9 <small>/ 10 misji</small></div><div class="bar"><i></i></div></div>
-      <div class="stat"><div class="stat-k">Cel MVP</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">przetrwać jedną noc</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">barykady</div></div>
+      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">3 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">MVP · misje 1–10</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">gotowe: przetrwać jedną noc</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">pierwszy sprite</div></div>
     </div>
   </header>
 
@@ -148,10 +148,228 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">10<span>w trakcie</span></div>
+    <div class="num">14<span>w trakcie</span></div>
     <div>
-      <h3>Barykady</h3>
-      <p>Prawy przycisk stawia barykadę ze złomu na kaflu pod kursorem. Wrogowie muszą ją rozbić, zanim przejdą, a licznik przeżytych nocy to wynik. Z tym gra staje się grą.</p>
+      <h3>Pierwszy sprite</h3>
+      <p>Okno, maska ciemności i tekstury dostają klasy, które same sprzątają po sobie (RAII). Pierwsza z nich od razu się przyda: gracz przestaje być różowym kwadratem.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">13<span>30.11.2026</span></div>
+    <div>
+      <h3>Gracz pilnuje sam siebie</h3>
+      <a class="shot" href="img/13_gracz.png"><img src="img/13_gracz.png" width="1280" height="720" loading="lazy" alt="Zmierzch: gracz biegnie, nad paskiem HP zielony pasek wytrzymałości zużyty w dwóch trzecich"></a>
+      <p>Druga klasa. Gracz ma wszystkie pola prywatne, a HP, nietykalność i ekwipunek zmieniają tylko jego metody. Obrażenia od wroga to teraz jedna linijka, bo o nietykalności i o tym, żeby HP nie zeszło pod zero, pamięta sam gracz. Ekwipunek nie da zużyć czegoś, czego nie ma.</p>
+      <p>Na ekranie: bieg pod <code>Shift</code>. Starcza na około 3 sekundy, a zielony pasek nad HP pokazuje, ile zostało. Po wyczerpaniu trzeba odpocząć, zanim znowu da się biegać. Na starcie gry pasek jest pusty, celowo: najpierw rozgrzewka.</p>
+      <div class="learned">
+        <div><b>C++</b>wszystkie pola prywatne, gettery bez setterów, <code>static constexpr</code> w klasie, metoda zwracająca <code>const std::map&lt;...&gt;&amp;</code> (bez kopii i bez prawa do zmiany), klasa bez własnego konstruktora, <code>IsKeyPressed</code> a <code>IsKeyDown</code></div>
+        <div class="trap"><b>Pułapki</b>nietykalność doliczała się przy każdym dotknięciu wroga, więc stojąc przy nim, było się nieśmiertelnym; bieg pod <code>IsKeyPressed</code> trwał jedną klatkę; <code>&amp;&amp;</code> zamiast <code>||</code> w warunku ruchu i bieg działał tylko po skosie; bez progu po wyczerpaniu gracz szarpałby co klatkę między biegiem a marszem</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Zasada „po trafieniu sekunda nietykalności” mieszkała w świecie: każde miejsce zadające obrażenia musiało o niej pamiętać. Teraz pilnuje jej <code>otrzymajObrazenia</code>, a świat tylko mówi, że gracz oberwał. HP jest przycinane do <code>[0, MAX_HP]</code> w środku klasy.</p><p>Ekwipunek jest prywatny. <code>zuzyj</code> zwraca <code>bool</code> i przy braku niczego nie zmienia, więc liczba przedmiotów nie zejdzie poniżej zera. HUD dostaje całą mapę przez <code>const&amp;</code>: bez kopiowania i bez możliwości zmiany.</p><p>Bieg zużywa staminę tylko wtedy, gdy gracz naprawdę się rusza. Po wyczerpaniu wraca dopiero, gdy stamina przekroczy próg 1 sekundy. Bez progu gracz szarpałby co klatkę: trochę staminy wraca, bieg, zero, marsz i tak w kółko.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/gracz.hpp</span><span>commit 58d8d17</span></div><pre><code><span class="k">class</span> <span class="t">Gracz</span> {
+    public:
+    <span class="k">static</span> <span class="k">constexpr</span> <span class="k">float</span> <span class="m">ROZMIAR</span> = <span class="n">16.0f</span>;
+    <span class="k">static</span> <span class="k">constexpr</span> <span class="k">float</span> <span class="m">PREDKOSC</span> = <span class="n">200.0f</span>;   <span class="c">// piksele na sekundę</span>
+    <span class="k">static</span> <span class="k">constexpr</span> <span class="k">float</span> <span class="m">MAX_STAMINA</span> = <span class="n">3.f</span>;
+    <span class="t">Gracz</span>() = default;
+
+    <span class="k">void</span> <span class="f">aktualizuj</span>(<span class="k">float</span> dt, <span class="k">const</span> <span class="t">Mapa</span>&amp; mapa);
+    <span class="k">void</span> <span class="f">celuj</span>(<span class="t">Vector2</span> cel);
+
+    <span class="k">void</span> <span class="f">otrzymajObrazenia</span>(<span class="k">float</span> amount);
+    <span class="k">void</span> <span class="f">ulecz</span>(<span class="k">float</span> amount);
+
+    <span class="k">void</span> <span class="f">dodaj</span>(<span class="t">PrzedmiotRodzaj</span> rodzaj, <span class="k">int</span> amount);
+    <span class="k">bool</span> <span class="f">zuzyj</span>(<span class="t">PrzedmiotRodzaj</span> rodzaj, <span class="k">int</span> amount);
+    [[nodiscard]] <span class="k">int</span> <span class="f">ile</span>(<span class="t">PrzedmiotRodzaj</span> rodzaj) <span class="k">const</span>;
+    [[nodiscard]] <span class="k">bool</span> <span class="f">zyje</span>() <span class="k">const</span>;
+    [[nodiscard]] <span class="k">float</span> <span class="f">hp</span>() <span class="k">const</span>{<span class="k">return</span> hp_;}
+    [[nodiscard]] <span class="t">Vector2</span> <span class="f">pozycja</span>() <span class="k">const</span> {<span class="k">return</span> pozycja_;}
+    [[nodiscard]] <span class="k">bool</span> <span class="f">latarka</span>() <span class="k">const</span> {<span class="k">return</span> latarka_;}
+    [[nodiscard]] <span class="k">float</span> <span class="f">kat</span>() <span class="k">const</span> {<span class="k">return</span> kat_;}
+    [[nodiscard]] <span class="k">float</span> <span class="f">stamina</span>() <span class="k">const</span> {<span class="k">return</span> stamina_;}
+    [[nodiscard]] <span class="k">const</span> <span class="k">std</span>::map&lt;<span class="t">PrzedmiotRodzaj</span>, <span class="k">int</span>&gt;&amp; <span class="f">ekwipunek</span>() <span class="k">const</span> { <span class="k">return</span> ekwipunek_; }
+    private:
+
+    <span class="t">Vector2</span> pozycja_{.x = <span class="n">640.0f</span>, .y = <span class="n">360.0f</span>};   <span class="c">// środek gracza, współrzędne świata</span>
+    <span class="k">float</span> kat_{};
+    <span class="k">bool</span> latarka_ = <span class="k">false</span>;
+    <span class="k">float</span> hp_ = <span class="m">MAX_HP</span>;
+    <span class="k">float</span> nietykalnosc_ {};
+    <span class="k">std</span>::map&lt;<span class="t">PrzedmiotRodzaj</span>, <span class="k">int</span>&gt; ekwipunek_{{<span class="t">PrzedmiotRodzaj</span>::<span class="t">Naboje</span>, <span class="n">12</span>}};
+    <span class="k">float</span> usable_stamina_{};
+    <span class="k">float</span> stamina_ {};
+};</code></pre></div><div class="code"><div class="code-h"><span>src/gracz.cpp</span><span>commit 58d8d17</span></div><pre><code><span class="k">if</span> (kierunek.x != <span class="n">0.0f</span> || kierunek.y != <span class="n">0.0f</span>) kierunek = <span class="t">Vector2Normalize</span>(kierunek);
+<span class="k">if</span> (!<span class="t">IsKeyDown</span>(<span class="m">KEY_LEFT_SHIFT</span>) &amp;&amp; stamina_ &lt; <span class="m">MAX_STAMINA</span>) {
+    stamina_ = <span class="k">std</span>::<span class="f">clamp</span>(stamina_ + dt/<span class="n">2</span>, <span class="n">0.0f</span>, <span class="m">MAX_STAMINA</span>);
+}
+<span class="k">if</span> (stamina_ &gt; <span class="n">1.f</span>) usable_stamina_ = stamina_;
+<span class="k">if</span> (<span class="t">IsKeyDown</span>(<span class="m">KEY_LEFT_SHIFT</span>) &amp;&amp; usable_stamina_ &gt; <span class="n">0</span> &amp;&amp; (kierunek.x != <span class="n">0.0f</span> ||kierunek.y != <span class="n">0.0f</span>)) {
+    usable_stamina_ -= dt;
+    stamina_ = <span class="k">std</span>::<span class="f">clamp</span>(stamina_ -dt, <span class="n">0.0f</span>, <span class="m">MAX_STAMINA</span>);
+    pozycja_ = <span class="f">przesun</span>(mapa, pozycja_, kierunek * <span class="m">PREDKOSC</span> * <span class="n">1.7f</span> * dt, <span class="m">ROZMIAR</span>);
+}<span class="k">else</span> {
+    pozycja_ = <span class="f">przesun</span>(mapa, pozycja_, kierunek * <span class="m">PREDKOSC</span> * dt, <span class="m">ROZMIAR</span>);
+}</code></pre></div><h4>Historia błędów</h4><p>Pierwsza wersja nietykalności dodawała 5 sekund przy każdym wywołaniu, także w trakcie nietykalności. Wróg dotyka gracza w każdej klatce, więc stojąc przy nim, dostawało się jedno trafienie i wieczną ochronę.</p><p>Bieg był pod <code>IsKeyPressed</code>, które zwraca <code>true</code> tylko w klatce wciśnięcia klawisza. Do trzymania jest <code>IsKeyDown</code>. Potem warunek ruchu miał <code>&amp;&amp;</code> zamiast <code>||</code> i biegało się tylko po skosie.</p></div></details>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">12<span>27.11.2026</span></div>
+    <div>
+      <h3>Pierwsza klasa: zegar</h3>
+      <a class="shot" href="img/12_zegar.png"><img src="img/12_zegar.png" width="1280" height="720" loading="lazy" alt="Zmierzch z włączoną latarką, pod godziną pasek doby z zieloną wskazówką"></a>
+      <p>Zegar przestał być strukturą. Godzina i dzień są prywatne i zmienia je tylko jedna metoda, która pilnuje zasady: godzina zawsze między 0 a 24, dzień rośnie tylko o północy. Reszta gry pyta zegar o porę i jasność metodami, które niczego nie zmieniają.</p>
+      <p>Na ekranie: pasek doby. Granatowa noc, żółty dzień, a świt i zmierzch to płynne przejścia między nimi, tak jak ciemnieje ekran. Zielona kreska to „teraz”. Odliczania do nocy nie dodałem: w HUD-zie było już ciasno, a pasek mówi to samo.</p>
+      <div class="learned">
+        <div><b>C++</b><code>class</code> a <code>struct</code>, metody <code>const</code> i <code>[[nodiscard]]</code>, konstruktor <code>explicit</code> z domyślnym argumentem i listą inicjalizacyjną, prywatna metoda pomocnicza, lambda zamieniająca godzinę na piksele</div>
+        <div class="trap"><b>Pułapki</b>stare przejście przez północ dopuszczało godzinę równą dokładnie 24 i przy dużym skoku czasu odejmowało dobę tylko raz; lambda zaczęła sama dodawać lewy brzeg paska, a wywołania dodawały go drugi raz</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p><code>Zegar</code> ma niezmiennik: godzina zawsze w <code>[0, 24)</code>, a dzień rośnie tylko o północy. Dopóki pola były publiczne, każdy mógł wpisać <code>zegar.godzina = 31</code>. Teraz są prywatne i zmienia je tylko <code>aktualizuj</code>, a odczyt idzie przez metody <code>const</code>.</p><p>Konstruktor jest <code>explicit</code> z domyślną godziną 6:00, więc <code>Zegar{}</code> i <code>Swiat{}</code> działają jak wcześniej, a liczba nie zamieni się w zegar po cichu. Ujemna godzina rzuca wyjątek, a 30:00 zawija się na 6:00 następnego dnia.</p><p>Pasek doby przelicza godzinę na piksele jedną lambdą. Świt i zmierzch to gradienty od koloru nocy do koloru dnia, tak jak płynnie zmienia się jasność ekranu.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/czas.hpp</span><span>commit 26ed73a</span></div><pre><code><span class="k">class</span> <span class="t">Zegar</span> {
+public:
+    explicit <span class="t">Zegar</span>(<span class="k">float</span> godzinaStartu = <span class="n">6.0f</span>);
+
+    <span class="k">void</span> <span class="f">aktualizuj</span>(<span class="k">float</span> dt);
+    [[nodiscard]] <span class="t">PoraDnia</span> <span class="f">poraDnia</span>() <span class="k">const</span>;
+    [[nodiscard]] <span class="k">float</span> <span class="f">jasnosc</span>() <span class="k">const</span>;
+
+    [[nodiscard]] <span class="k">std</span>::string <span class="f">tekstGodziny</span>() <span class="k">const</span>;
+
+    [[nodiscard]] <span class="k">float</span> <span class="f">godzina</span>() <span class="k">const</span>{<span class="k">return</span> godzina_;}
+    [[nodiscard]] <span class="k">int</span> <span class="f">dzien</span>() <span class="k">const</span>{<span class="k">return</span> dzien_;}
+private:
+    <span class="k">float</span> godzina_;
+    <span class="k">int</span> dzien_ = <span class="n">1</span>;
+
+    <span class="k">void</span> <span class="f">zawinDzien</span>(){
+        <span class="k">while</span> (godzina_ &gt;= <span class="n">24.f</span>) {
+            godzina_ -= <span class="n">24.f</span>;
+            dzien_++;
+        }
+    }
+};</code></pre></div><div class="code"><div class="code-h"><span>src/swiat.cpp</span><span>commit 26ed73a</span></div><pre><code><span class="k">float</span> czasX = static_cast&lt;<span class="k">float</span>&gt;(szerokosc - <span class="n">360</span>)/<span class="n">2</span>;
+<span class="t">Color</span> kolorNocy{.r = <span class="n">25</span>, .g = <span class="n">30</span>, .b = <span class="n">70</span>, .a = <span class="n">255</span>};
+<span class="t">Color</span> kolorDnia{.r = <span class="n">230</span>, .g = <span class="n">190</span>, .b = <span class="n">80</span>, .a = <span class="n">255</span>};
+<span class="k">auto</span> x = [czasX](<span class="k">float</span> godzina) {
+    <span class="k">return</span> czasX + <span class="n">360.f</span> * godzina/<span class="n">24.f</span>;
+};
+<span class="t">DrawRectangleV</span>({.x = <span class="f">x</span>(<span class="n">0.f</span>), .y = <span class="n">90.f</span>}, {.x = <span class="f">x</span>(<span class="m">POCZATEK_SWITU</span>) - <span class="f">x</span>(<span class="n">0.f</span>), .y = <span class="n">20.f</span>}, kolorNocy);
+<span class="t">DrawRectangleGradientH</span>(static_cast&lt;<span class="k">int</span>&gt;(<span class="f">x</span>(<span class="m">POCZATEK_SWITU</span>)), <span class="n">90</span>,
+                       static_cast&lt;<span class="k">int</span>&gt;(<span class="f">x</span>(<span class="m">POCZATEK_DNIA</span>) - <span class="f">x</span>(<span class="m">POCZATEK_SWITU</span>)), <span class="n">20</span>, kolorNocy, kolorDnia);
+<span class="t">DrawRectangleV</span>({.x = <span class="f">x</span>(<span class="m">POCZATEK_DNIA</span>), .y = <span class="n">90.f</span>},
+               {.x = <span class="f">x</span>(<span class="m">POCZATEK_ZMIERZCHU</span>) - <span class="f">x</span>(<span class="m">POCZATEK_DNIA</span>), .y = <span class="n">20.f</span>}, kolorDnia);
+<span class="t">DrawRectangleGradientH</span>(static_cast&lt;<span class="k">int</span>&gt;(<span class="f">x</span>(<span class="m">POCZATEK_ZMIERZCHU</span>)), <span class="n">90</span>,
+                       static_cast&lt;<span class="k">int</span>&gt;(<span class="f">x</span>(<span class="m">POCZATEK_NOCY</span>) - <span class="f">x</span>(<span class="m">POCZATEK_ZMIERZCHU</span>)), <span class="n">20</span>, kolorDnia, kolorNocy);
+<span class="t">DrawRectangleV</span>({.x = <span class="f">x</span>(<span class="m">POCZATEK_NOCY</span>), .y = <span class="n">90.f</span>}, {.x = <span class="f">x</span>(<span class="n">24.f</span>) - <span class="f">x</span>(<span class="m">POCZATEK_NOCY</span>), .y = <span class="n">20.f</span>}, kolorNocy);
+<span class="k">for</span> (<span class="k">float</span> granica : {<span class="m">POCZATEK_DNIA</span>, <span class="m">POCZATEK_ZMIERZCHU</span>, <span class="m">POCZATEK_NOCY</span>, <span class="m">POCZATEK_SWITU</span>}) {
+    <span class="t">DrawLineEx</span>({.x = <span class="f">x</span>(granica), .y = <span class="n">88</span>}, {.x = <span class="f">x</span>(granica), .y = <span class="n">112</span>}, <span class="n">3</span>, <span class="m">BLACK</span>);
+}
+
+<span class="k">float</span> wskazowkaX = <span class="f">x</span>(swiat.zegar.<span class="f">godzina</span>());
+<span class="t">DrawLineEx</span>({.x = wskazowkaX, .y = <span class="n">86</span>}, {.x = wskazowkaX, .y = <span class="n">114.f</span>}, <span class="n">2</span>, <span class="m">GREEN</span>);</code></pre></div><h4>Historia błędów</h4><p>Stare przejście przez północ sprawdzało <code>godzina &gt; 24.f</code> w jednym <code>if</code>. Godzina mogła więc wynosić dokładnie 24.0, a przy bardzo dużym <code>dt</code> zostawała powyżej 24. Pomogły <code>&gt;=</code> i <code>while</code>.</p><p>Lambda do paska najpierw zwracała samo przesunięcie. Kiedy zaczęła dodawać lewy brzeg paska, wywołania dalej dodawały go drugi raz. Kompilator nic nie zgłosił, a pasek odjechałby o 460 px w prawo. Złapane na zrzucie przed commitem.</p></div></details>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">11<span>26.11.2026</span></div>
+    <div>
+      <h3>Świat w jednym miejscu</h3>
+      <a class="shot" href="img/11_swiat.png"><img src="img/11_swiat.png" width="1280" height="720" loading="lazy" alt="Ekran tytułowy: napis PROJECT URSUS na tle przyciemnionej mapy zakładu"></a>
+      <p>Pierwsza misja przebudowy. Cały stan gry (mapa, gracz, zegar, wrogowie, pociski, przedmioty, fale) siedzi w jednej strukturze, a pusta struktura to dokładnie początek gry. Restart to teraz jedna linijka i nie da się już zapomnieć, co wyzerować. <code>main.cpp</code> schudł z 256 do około 100 linii.</p>
+      <p>Na ekranie: ekran tytułowy, <code>ENTER</code> zaczyna grę, <code>P</code> pauzuje.</p>
+      <div class="learned">
+        <div><b>C++</b>wartości domyślne pól i kolejność ich inicjalizacji, <code>std::map</code> tylko do odczytu (<code>contains</code> i <code>at</code> zamiast <code>[]</code>), maszyna stanów na <code>enum class</code>, dołączanie tylko tego, czego plik używa (z 17 include'ów zostało 5)</div>
+        <div class="trap"><b>Pułapki</b>po przeniesieniu stanu gra startowała bez naboi; <code>hp &gt;= 0</code> w jednym miejscu i <code>hp &lt;= 0</code> w drugim; <code>Fade</code> bierze przezroczystość 0–1, a <code>200</code> po cichu daje czarny ekran; w bramie piksele pomylone z kaflami</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Cały stan gry jest w jednej strukturze, a każde pole ma wartość domyślną. Dzięki temu <code>Swiat{}</code> to dokładnie początek gry, a restart to jedno przypisanie. Wcześniej restart ręcznie zerował osiem zmiennych i co misję trzeba było pamiętać o kolejnej.</p><p>Do świata trafia to, co zapisałbym do pliku zapisu gry. Kamera, okno i maska ciemności to widok, więc zostają w <code>main</code>.</p><p>Ekran tytułowy i pauza to maszyna stanów: <code>enum class Ekran</code> z trzema wartościami. Świat aktualizuje się tylko w stanie <code>Gra</code>, więc pauza nic nie musi zatrzymywać ręcznie.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/swiat.hpp</span><span>commit 8b1d058</span></div><pre><code><span class="k">struct</span> <span class="t">Swiat</span> {
+    <span class="t">Mapa</span> mapa = <span class="f">mapaStartowa</span>();
+    <span class="t">Gracz</span> gracz{};
+    <span class="t">Zegar</span> zegar{};
+    <span class="t">PoraDnia</span> lastPoraDnia = <span class="f">poraDnia</span>(zegar);
+    <span class="k">float</span> timeZegarText = <span class="n">0</span>;
+    <span class="k">std</span>::vector&lt;<span class="t">Pocisk</span>&gt; pociski;
+    <span class="k">std</span>::vector&lt;<span class="t">Wrog</span>&gt; wrogowie;
+    <span class="k">std</span>::vector&lt;<span class="t">Przedmiot</span>&gt; przedmioty;
+    <span class="t">Fala</span> fala;
+    <span class="k">int</span> przezyteNoce{};
+};</code></pre></div><div class="code"><div class="code-h"><span>src/main.cpp</span><span>commit 8b1d058</span></div><pre><code><span class="k">while</span> (!<span class="t">WindowShouldClose</span>()) {
+    <span class="k">const</span> <span class="k">float</span> dt = <span class="t">GetFrameTime</span>();
+    <span class="k">const</span> <span class="t">Vector2</span> myszEkran = <span class="t">GetMousePosition</span>();
+    <span class="k">const</span> <span class="t">Vector2</span> mysz = <span class="t">GetScreenToWorld2D</span>(myszEkran, kamera);
+    <span class="k">if</span> (swiat.gracz.hp &lt;=<span class="n">0</span> <span class="k">and</span> <span class="t">IsKeyPressed</span>(<span class="m">KEY_R</span>)) {
+        swiat = <span class="t">Swiat</span>{};
+        ekran = <span class="t">Ekran</span>::<span class="t">Gra</span>;
+    }
+
+    <span class="k">if</span> (ekran == <span class="t">Ekran</span>::<span class="t">Tytul</span> &amp;&amp; <span class="t">IsKeyPressed</span>(<span class="m">KEY_ENTER</span>)) {
+        ekran = <span class="t">Ekran</span>::<span class="t">Gra</span>;
+    }
+
+    <span class="k">if</span> (<span class="t">IsKeyPressed</span>(<span class="m">KEY_P</span>)) {
+        <span class="k">if</span> (ekran == <span class="t">Ekran</span>::<span class="t">Pauza</span>) {
+            ekran = <span class="t">Ekran</span>::<span class="t">Gra</span>;
+        }<span class="k">else</span> <span class="k">if</span> (ekran == <span class="t">Ekran</span>::<span class="t">Gra</span>) {
+            ekran = <span class="t">Ekran</span>::<span class="t">Pauza</span>;
+        }
+    }
+
+    <span class="k">if</span> (ekran == <span class="t">Ekran</span>::<span class="t">Gra</span> &amp;&amp; swiat.gracz.hp &gt;<span class="n">0</span>) {
+        <span class="k">const</span> <span class="t">Vector2</span> cel{.x = swiat.gracz.pozycja.x + <span class="n">0.25f</span>*(myszEkran.x - static_cast&lt;<span class="k">float</span>&gt;(<span class="m">SZEROKOSC</span>)/<span class="n">2</span>)/kamera.zoom,
+                .y = swiat.gracz.pozycja.y + <span class="n">0.25f</span>*(myszEkran.y - static_cast&lt;<span class="k">float</span>&gt;(<span class="m">WYSOKOSC</span>)/<span class="n">2</span>)/kamera.zoom};
+        <span class="f">aktualizujKamere</span>(kamera, cel, swiat.mapa, dt);
+        <span class="f">aktualizujSwiat</span>(swiat, dt, mysz);
+    }</code></pre></div><h4>Historia błędów</h4><p>Po przeniesieniu stanu do <code>Swiat</code> gra startowała bez naboi. Ustawiał je <code>main</code> zaraz po utworzeniu gracza, a świeży <code>Swiat{}</code> o tym nie wiedział. Naboje trafiły do wartości domyślnej w <code>Gracz</code>.</p><p>HUD dostaje <code>const Swiat&amp;</code>, a <code>operator[]</code> na <code>std::map</code> nie jest <code>const</code>, bo wstawia brakujący klucz. Do samego czytania są <code>contains</code> i <code>at</code>.</p><p><code>Fade</code> przyjmuje przezroczystość od 0 do 1. Wartość <code>200</code> raylib po cichu przycina do 1, więc pauza zamiast przygasać robiła ekran całkiem czarny.</p></div></details>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">10<span>25–26.11.2026</span></div>
+    <div>
+      <h3>Barykady · MVP</h3>
+      <a class="shot" href="img/10_barykady.png"><img src="img/10_barykady.png" width="1280" height="720" loading="lazy" alt="Noc: rząd barykad przed bramą, w świetle latarki napierają na nie wrogowie"></a>
+      <p>Złom wreszcie do czegoś służy. Prawy przycisk stawia barykadę na kaflu pod kursorem: za 8 złomu, tylko na wolnej podłodze i blisko gracza. Wrogowie zatrzymują się na niej jak na ścianie, a pociski lecą górą. Wróg, który napiera, rozbija ją, a deski ciemnieją z każdym uderzeniem. Licznik przeżytych nocy to wynik.</p>
+      <p>To jest MVP: da się zabarykadować bramę, przeżyć noc i zobaczyć wynik. Od następnej misji przebudowuję kod na klasy, zanim dojdą nowe rzeczy.</p>
+      <div class="learned">
+        <div><b>C++</b>nowa wartość w <code>enum class</code> i ostrzeżenia o <code>switch</code>, który jej nie zna, <code>std::map&lt;std::pair&lt;int, int&gt;, float&gt;</code> na wytrzymałość barykad, <code>std::erase_if</code> na mapie, <code>std::ranges::none_of</code> z lambdą, kolizje z raylib</div>
+        <div class="trap"><b>Pułapki</b>zniszczona barykada znikała z mapy kafli, ale nie z mapy wytrzymałości; restart nie przywracał mapy; prawie rozbita barykada robiła się niebieska, bo ujemny kolor rzutowany na <code>unsigned char</code> to UB</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Barykada to po prostu nowy rodzaj kafla, więc <code>przesun</code> zatrzymuje na niej gracza i wrogów tak samo jak na ścianie. Pociski sprawdzają tylko prawdziwe ściany, więc nad barykadą przelatują.</p><p>Kafel nie ma miejsca na wytrzymałość, więc trzymam ją obok: <code>std::map</code> z parą numerów kafla jako kluczem. Postawienie to kafel i wpis w mapie, a zniszczenie to podłoga i usunięcie wpisu. Te dwa miejsca muszą się zgadzać.</p><p>Wróg sprawdza punkt tuż przed sobą, w stronę gracza. Jeśli jest tam barykada, odejmuje jej wytrzymałość co klatkę, pomnożoną przez <code>dt</code>, więc kilku wrogów rozbija ją szybciej.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/main.cpp</span><span>commit 0a20300</span></div><pre><code><span class="k">const</span> <span class="k">int</span> x = static_cast&lt;<span class="k">int</span>&gt;(<span class="k">std</span>::<span class="f">floor</span>(mysz.x / <span class="m">ROZMIAR_KAFLA</span>));
+<span class="k">const</span> <span class="k">int</span> y = static_cast&lt;<span class="k">int</span>&gt;(<span class="k">std</span>::<span class="f">floor</span>(mysz.y / <span class="m">ROZMIAR_KAFLA</span>));
+<span class="k">if</span> (<span class="t">IsMouseButtonPressed</span>(<span class="m">MOUSE_BUTTON_RIGHT</span>)
+    &amp;&amp; gracz.ekwipunek[<span class="t">PrzedmiotRodzaj</span>::<span class="t">Zlom</span>] &gt;= <span class="m">KOSZT_BARYKADY</span>
+    &amp;&amp; (<span class="t">Vector2Distance</span>(gracz.pozycja, {(x + <span class="n">0.5f</span>)* <span class="m">ROZMIAR_KAFLA</span>, (y + <span class="n">0.5f</span>) * <span class="m">ROZMIAR_KAFLA</span>}) &lt; <span class="n">3</span> * <span class="m">ROZMIAR_KAFLA</span>) ){
+        <span class="k">auto</span> lambda = [x, y](<span class="k">const</span> <span class="t">Wrog</span> w) {
+            <span class="k">return</span> <span class="t">CheckCollisionCircleRec</span>(w.pozycja,
+                                    w.promien,
+                            {.x = x * <span class="m">ROZMIAR_KAFLA</span>,
+                                        .y = y * <span class="m">ROZMIAR_KAFLA</span>,
+                                        .width = <span class="m">ROZMIAR_KAFLA</span>,
+                                        .height = <span class="m">ROZMIAR_KAFLA</span>});
+        };
+        <span class="t">Rectangle</span> rectGracza = {.x = gracz.pozycja.x - gracz.rozmiar/<span class="n">2</span>, .y = gracz.pozycja.y - gracz.rozmiar/<span class="n">2</span>, .width = gracz.rozmiar, .height = gracz.rozmiar};
+        <span class="t">Rectangle</span> rectBariery = {.x = x * <span class="m">ROZMIAR_KAFLA</span>, .y = y * <span class="m">ROZMIAR_KAFLA</span>, .width = <span class="m">ROZMIAR_KAFLA</span>, .height = <span class="m">ROZMIAR_KAFLA</span>};
+        <span class="k">if</span> (!<span class="t">CheckCollisionRecs</span>(rectGracza,
+                                rectBariery)
+                                &amp;&amp; <span class="f">kafel</span>(mapa, x, y) == <span class="t">Kafel</span>::<span class="t">Podloga</span>
+                                &amp;&amp; <span class="k">std</span>::ranges::<span class="f">none_of</span>(wrogowie,lambda)) {
+                gracz.ekwipunek[<span class="t">PrzedmiotRodzaj</span>::<span class="t">Zlom</span>] -= <span class="m">KOSZT_BARYKADY</span>;
+                <span class="f">zmienKafel</span>(mapa, x, y, <span class="t">Kafel</span>::<span class="t">Barykada</span>);
+                mapa.barykadyHP[{x, y}] = <span class="m">BARYKADY_HP</span>;
+        }
+}</code></pre></div><div class="code"><div class="code-h"><span>src/main.cpp</span><span>commit 0a20300</span></div><pre><code>    <span class="t">Vector2</span> kierunek = <span class="t">Vector2Normalize</span>(gracz.pozycja - w.pozycja);
+    <span class="t">Vector2</span> pozycjaPrzed = w.pozycja + kierunek * (w.promien + <span class="n">4</span>);
+    <span class="k">if</span> (<span class="f">czyBarykada</span>(mapa, pozycjaPrzed)) {
+        mapa.barykadyHP[{static_cast&lt;<span class="k">int</span>&gt;(<span class="k">std</span>::<span class="f">floor</span>(pozycjaPrzed.x / <span class="m">ROZMIAR_KAFLA</span>)), static_cast&lt;<span class="k">int</span>&gt;(<span class="k">std</span>::<span class="f">floor</span>(pozycjaPrzed.y / <span class="m">ROZMIAR_KAFLA</span>))}]-= <span class="m">OBRAZENIA_BARYKADY</span> * dt;
+        w.hp -= <span class="m">OBRAZENIA_BARYKADY</span> * <span class="n">2</span> * dt;
+    }
+}
+<span class="k">std</span>::<span class="f">erase_if</span>(wrogowie, [](<span class="k">const</span> <span class="k">auto</span>&amp; w) {<span class="k">return</span> w.hp &lt;= <span class="n">0</span>;});
+<span class="k">for</span> (<span class="k">const</span> <span class="k">auto</span>&amp; [p, hp] : mapa.barykadyHP) {
+    <span class="k">if</span> (hp &lt;=<span class="n">0</span>) {
+        <span class="f">zmienKafel</span>(mapa, p.first, p.second, <span class="t">Kafel</span>::<span class="t">Podloga</span>);
+    }
+}
+<span class="k">std</span>::<span class="f">erase_if</span>(mapa.barykadyHP, [](<span class="k">const</span> <span class="k">auto</span>&amp; p) {<span class="k">return</span> p.second &lt;= <span class="n">0</span>;});</code></pre></div><h4>Historia błędów</h4><p>Pierwsza wersja trzymała klucze jako <code>std::pair&lt;float, float&gt;</code>. Działało, bo po <code>floor</code> liczby są całkowite, ale numer kafla to <code>int</code>, więc klucz też.</p><p>Zniszczona barykada wracała do podłogi, ale jej wpis zostawał w mapie wytrzymałości. Naprawiło to <code>std::erase_if</code>, które od C++20 działa też na <code>std::map</code>.</p><p>Restart czyścił wrogów i zegar, ale nie mapę, więc barykady z poprzedniej gry stały dalej.</p></div></details>
     </div>
   </article>
 
