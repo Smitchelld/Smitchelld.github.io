@@ -114,6 +114,15 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   .num { padding: 0 0 10px; }
   .num span { display: inline; margin: 0 0 0 10px; }
 }
+/* jak to powstaje */
+.how { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 0 0 8px; }
+.how > div { border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 18px 20px; }
+.how h3 { font-size: .64rem; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 10px; font-weight: 600; }
+.how ul { margin: 0; padding-left: 18px; font-size: .74rem; line-height: 1.75; color: var(--fg-dim); }
+.how li + li { margin-top: 4px; }
+.how code { font-family: inherit; font-size: .95em; color: var(--fg); background: rgba(255,255,255,.06); padding: 1px 5px; border-radius: 4px; }
+.how-note { font-size: .7rem; color: var(--fg-dim); line-height: 1.8; margin: 16px 0 0; }
+@media (max-width: 720px) { .how { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } html { scroll-behavior: auto; } }
 </style>
 </head>
@@ -143,6 +152,31 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
       <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">kod po angielsku i zombie</div></div>
     </div>
   </header>
+
+  <h2 id="jak">Jak to powstaje</h2>
+  <p class="sub">Uczę się C++ z mentorem AI. Podział ról jest prosty: ja piszę grę, Claude prowadzi naukę.</p>
+  <div class="how">
+    <div>
+      <h3>Ja</h3>
+      <ul>
+        <li>piszę kod gry w <code>src/</code>: projektuję struktury, klasy i funkcje,</li>
+        <li>robię misje: zwykle jedna w tygodniu, 30–45 minut, każda kończy się czymś widocznym na ekranie,</li>
+        <li>decyduję, jak gra ma działać (np. kamera po restarcie dojeżdża płynnie, przedmioty zostają na następny dzień),</li>
+        <li>commituję i wybieram, co trafia do gry.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Claude</h3>
+      <ul>
+        <li>pisze zadania (misje): cel, co ma być widać, nowe tematy z C++, kroki i pułapki,</li>
+        <li>zanim dostanę misję, rozwiązuje ją sam poza repo i sprawdza, że da się ją zrobić,</li>
+        <li>podpowiada stopniowo: najpierw pytanie, potem gdzie szukać, potem co jest źle; gotowe rozwiązanie tylko, gdy o nie poproszę,</li>
+        <li>robi code review: kompilacja bez ostrzeżeń, diff i testy gry uruchomionej bez okna,</li>
+        <li>pomaga spisywać ten devlog i robi zrzuty z kodu z danego commita.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="how-note">Pierwsze misje miały gotowy szkielet z lukami do uzupełnienia. Od misji 8 dostaję tylko opis i wskazówki, a projektuję sam. Czasem, na moją prośbę, Claude robi w kodzie coś mechanicznego. Wtedy jest to zapisane w commicie: na przykład w misji 15 przetłumaczył nazwy w kodzie na angielski według słowniczka, który ustaliłem i zatwierdziłem.</p>
 
   <h2>Devlog</h2>
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
@@ -702,7 +736,7 @@ private:
   </article>
 
   <footer>
-    Kod gry piszę ja. Claude jest moim mentorem: przygotowuje misje (pierwsze miały gotowy szkielet do uzupełnienia, od misji 8 projektuję sam), robi code review i pomaga spisywać ten devlog.<br>
+    Kod gry piszę ja. Claude jest moim mentorem: przygotowuje misje (pierwsze miały gotowy szkielet do uzupełnienia, od misji 8 projektuję sam), robi code review i pomaga spisywać ten devlog. Szczegóły w <a href="#jak" style="color:var(--accent)">„Jak to powstaje”</a>.<br>
     <a href="/" style="color:var(--accent)">smitchelld.dev</a>
   </footer>
 </main>
