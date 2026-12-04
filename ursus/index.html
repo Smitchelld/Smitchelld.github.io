@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 50%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 67%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -138,9 +138,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">3 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">4 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">MVP · misje 1–10</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">gotowe: przetrwać jedną noc</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">pierwszy sprite</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">kod po angielsku i zombie</div></div>
     </div>
   </header>
 
@@ -148,10 +148,80 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">14<span>w trakcie</span></div>
+    <div class="num">15<span>w trakcie</span></div>
+    <div>
+      <h3>Kod po angielsku i zombie</h3>
+      <p>Nazwy w kodzie przechodzą na angielski, żeby repo dało się kiedyś pokazać publicznie. Napisy w grze zostają po polsku. A zielone kółka zamieniają się w zombie z obrazka, zwrócone w stronę gracza.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">14<span>4.12.2026</span></div>
     <div>
       <h3>Pierwszy sprite</h3>
-      <p>Okno, maska ciemności i tekstury dostają klasy, które same sprzątają po sobie (RAII). Pierwsza z nich od razu się przyda: gracz przestaje być różowym kwadratem.</p>
+      <a class="shot" href="img/14_sprite.png"><img src="img/14_sprite.png" width="1280" height="720" loading="lazy" alt="Noc: postać z pistoletem zamiast różowego kwadratu, w stożku latarki lecą pociski w stronę kursora"></a>
+      <p>Okno, maska ciemności i tekstura to teraz klasy, które same po sobie sprzątają (RAII): konstruktor bierze zasób z raylib, destruktor go oddaje. Z końca <code>main</code> zniknęło całe ręczne zwalnianie. Okno jest tworzone pierwsze, bo maska i tekstura potrzebują jego kontekstu OpenGL, a obiekty znikają w odwrotnej kolejności.</p>
+      <p>Na ekranie: różowy kwadrat zamieniłem na postać z paczki Kenney (CC0), obróconą za myszą. Pistolet jest w prawej ręce, a nie na środku obrazka, więc start pocisku został przesunięty do końca lufy, a kierunek liczy się od lufy do kursora.</p>
+      <div class="learned">
+        <div><b>C++</b>destruktor i RAII, <code>= delete</code> dla kopiowania, kolejność niszczenia obiektów lokalnych, wyjątek w konstruktorze, metoda <code>const</code> oddająca <code>const&amp;</code> do struktury z biblioteki C, <code>Vector2Rotate</code> i <code>Vector2Normalize</code>, kopiowanie <code>assets/</code> obok gry w CMake</div>
+        <div class="trap"><b>Pułapki</b><code>LoadTexture</code> przy braku pliku nie rzuca, tylko oddaje pustą teksturę; CLion uruchamia grę w <code>cmake-build-debug/</code>, gdzie nie ma <code>assets/</code>; tekstura w świecie zablokowałaby restart, bo nie da się jej przypisać; <code>origin</code> liczony od obrazka przed przeskalowaniem, więc postać kręciła się obok środka; pociski ze środka gracza, a broń na boku</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Każdy zasób raylib to para: <code>Load…</code> na początku i <code>Unload…</code> na końcu. Teraz pilnuje jej klasa: konstruktor bierze zasób, a destruktor go oddaje. Destruktor woła kompilator, na końcu bloku, przy <code>return</code> i przy wyjątku, więc o sprzątaniu nie da się zapomnieć. Z końca <code>main</code> zniknęły <code>UnloadRenderTexture</code> i <code>CloseWindow</code>.</p><p>Obiekty lokalne giną w odwrotnej kolejności, niż powstały. Maska i tekstura potrzebują kontekstu OpenGL z okna, więc <code>Okno</code> jest zadeklarowane pierwsze i znika ostatnie. Kopiowanie jest usunięte (<code>= delete</code>): kopia skopiowałaby sam numer tekstury, a dwa destruktory zwolniłyby ją dwa razy.</p><p>Tekstura żyje w <code>main</code>, a nie w <code>Swiat</code>. Obrazek to widok, nie stan gry: restart nie powinien go wczytywać od nowa, a <code>swiat = Swiat{}</code> i tak by się nie skompilowało, bo tekstury nie da się przypisać.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/zasoby.hpp</span><span>commit 0a9f066</span></div><pre><code><span class="k">class</span> <span class="t">Okno</span> {
+public:
+    explicit <span class="t">Okno</span>(<span class="k">int</span> szerokosc, <span class="k">int</span> wysokosc);
+    <span class="t">Okno</span>(<span class="k">const</span> <span class="t">Okno</span>&amp;) = delete;
+    <span class="t">Okno</span>&amp; operator=(<span class="k">const</span> <span class="t">Okno</span>&amp;) = delete;
+    ~<span class="t">Okno</span>();
+
+    [[nodiscard]] <span class="k">bool</span> <span class="f">otwarte</span>() <span class="k">const</span> {<span class="k">return</span> !<span class="t">WindowShouldClose</span>();}
+};
+
+<span class="k">class</span> <span class="t">CelRysowania</span> {
+public:
+    explicit <span class="t">CelRysowania</span>(<span class="k">int</span> szerokosc, <span class="k">int</span> wysokosc);
+    <span class="t">CelRysowania</span>(<span class="k">const</span> <span class="t">CelRysowania</span>&amp;) = delete;
+    <span class="t">CelRysowania</span>&amp; operator=(<span class="k">const</span> <span class="t">CelRysowania</span>&amp;) = delete;
+    ~<span class="t">CelRysowania</span>();
+
+    [[nodiscard]] <span class="k">const</span> <span class="t">RenderTexture2D</span> &amp;<span class="f">texture</span>() <span class="k">const</span>{<span class="k">return</span> texture_;}
+private:
+    <span class="t">RenderTexture2D</span> texture_;
+};
+
+<span class="k">class</span> <span class="t">Tekstura</span> {
+public:
+    explicit <span class="t">Tekstura</span>(<span class="k">const</span> char *plik);
+
+    <span class="t">Tekstura</span>(<span class="k">const</span> <span class="t">Tekstura</span>&amp;) = delete;
+    <span class="t">Tekstura</span>&amp; operator=(<span class="k">const</span> <span class="t">Tekstura</span>&amp;) = delete;
+
+    ~<span class="t">Tekstura</span>();
+
+    [[nodiscard]] <span class="k">float</span> <span class="f">szerokosc</span>() <span class="k">const</span>;
+    [[nodiscard]] <span class="k">float</span> <span class="f">wysokosc</span>() <span class="k">const</span>;
+    [[nodiscard]] <span class="k">const</span> <span class="t">Texture2D</span> &amp;<span class="f">texture</span>() <span class="k">const</span>{<span class="k">return</span> texture_;}
+private:
+    <span class="t">Texture2D</span> texture_;
+};</code></pre></div><div class="code"><div class="code-h"><span>src/main.cpp</span><span>commit 0a9f066</span></div><pre><code><span class="k">int</span> <span class="f">main</span>() {
+    <span class="t">Okno</span> okno{<span class="m">SZEROKOSC</span>, <span class="m">WYSOKOSC</span>};
+    <span class="t">CelRysowania</span> maska{<span class="m">SZEROKOSC</span>, <span class="m">WYSOKOSC</span>};
+    <span class="k">const</span> <span class="t">Tekstura</span> teksturaGracz{<span class="s">"assets/gracz.png"</span>};
+    <span class="t">Swiat</span> swiat{};</code></pre></div><div class="code"><div class="code-h"><span>src/pocisk.cpp</span><span>commit 0a9f066</span></div><pre><code><span class="c">// bliżej niż tyle od gracza celowanie od lufy wskazywałoby w bok albo za plecy</span>
+<span class="k">constexpr</span> <span class="k">float</span> <span class="m">MIN_ODLEGLOSC_CELU</span> = <span class="n">2</span> * <span class="t">Gracz</span>::<span class="m">LUFA_PRZOD</span>;
+
+<span class="t">Pocisk</span> <span class="f">wystrzel</span>(<span class="k">const</span> <span class="t">Gracz</span>&amp; gracz, <span class="t">Vector2</span> cel) {
+    <span class="k">const</span> <span class="t">Vector2</span> przod{.x = <span class="k">std</span>::<span class="f">cos</span>(gracz.<span class="f">kat</span>()), .y = <span class="k">std</span>::<span class="f">sin</span>(gracz.<span class="f">kat</span>())};
+    <span class="k">const</span> <span class="t">Vector2</span> bok = <span class="t">Vector2Rotate</span>(przod, <span class="m">PI</span> / <span class="n">2.f</span>);   <span class="c">// y w dół, więc +90° to prawa ręka</span>
+    <span class="k">const</span> <span class="t">Vector2</span> lufa = gracz.<span class="f">pozycja</span>() + przod * <span class="t">Gracz</span>::<span class="m">LUFA_PRZOD</span> + bok * <span class="t">Gracz</span>::<span class="m">LUFA_BOK</span>;
+
+    <span class="t">Vector2</span> kierunek = przod;
+    <span class="k">if</span> (<span class="t">Vector2Distance</span>(gracz.<span class="f">pozycja</span>(), cel) &gt; <span class="m">MIN_ODLEGLOSC_CELU</span>) {
+        kierunek = <span class="t">Vector2Normalize</span>(cel - lufa);
+    }
+    <span class="k">return</span> <span class="t">Pocisk</span>{.pozycja = lufa,
+                    .kierunek = kierunek,
+                    .zycie = <span class="m">CZAS_LOTU_POCISKU</span>};
+}</code></pre></div><h4>Historia błędów</h4><p><code>LoadTexture</code> przy braku pliku nie rzuca wyjątku, tylko oddaje pustą teksturę i pisze ostrzeżenie w konsoli. Postać byłaby niewidzialna. Teraz konstruktor sprawdza <code>IsTextureValid</code> i kończy grę komunikatem z nazwą pliku.</p><p><code>origin</code> w <code>DrawTexturePro</code> był liczony od obrazka źródłowego, a nie od przeskalowanego celu, więc postać obracała się wokół punktu obok środka. Pistolet na obrazku jest w prawej ręce, a pociski startowały ze środka gracza. Start został przesunięty do końca lufy (do przodu i w bok, obrót o <code>PI / 2</code>), a kierunek liczy się od lufy do kursora.</p></div></details>
     </div>
   </article>
 
