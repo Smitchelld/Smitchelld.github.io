@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 67%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 83%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -147,9 +147,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">4 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">5 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">MVP · misje 1–10</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">gotowe: przetrwać jedną noc</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">mapa z pliku</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">fale na ekranie</div></div>
     </div>
   </header>
 
@@ -182,10 +182,112 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">16<span>w trakcie</span></div>
+    <div class="num">17<span>w trakcie</span></div>
+    <div>
+      <h3>Fale na ekranie</h3>
+      <p>Ostatnia misja przebudowy na klasy: fale wrogów dostają własną klasę, a w nocy widać wreszcie, co nadchodzi. Na początku każdej fali na ekranie pojawia się czerwone „FALA 3”, a w rogu odlicza się czas do następnej.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">16<span>5.12.2026</span></div>
     <div>
       <h3>Mapa z pliku</h3>
-      <p>Mapa wyprowadza się z kodu do pliku tekstowego, a <code>F5</code> wczytuje ją od nowa w trakcie gry: dorysowuję ścianę w pliku i od razu po niej chodzę. Przy okazji mapa staje się klasą, która sama pilnuje barykad i ich wytrzymałości.</p>
+      <a class="shot" href="img/16_mapa.png"><img src="img/16_mapa.png" width="1280" height="720" loading="lazy" alt="Dwa ujęcia tej samej chwili: po lewej mapa z pliku z barykadą, po prawej po dorysowaniu ścian w pliku i wczytaniu go klawiszem F5"></a>
+      <p>Mapa nie jest już wpisana w kod. Leży w pliku tekstowym (<code>#</code> to ściana, <code>.</code> podłoga), a <code>F5</code> wczytuje ją od nowa w trakcie gry. Na zrzucie: po lewej mapa z pliku, po prawej ta sama chwila po dorysowaniu kilku ścian w pliku. Barykady znikają, bo nowa mapa ich nie ma.</p>
+      <p>Mapa jest teraz klasą, która sama pilnuje barykad: kafel i jego wytrzymałość stawia i zdejmuje zawsze razem. Zły plik daje wyjątek z nazwą pliku i numerem linii. Gra go łapie i działa dalej na starej mapie.</p>
+      <div class="learned">
+        <div><b>C++</b>klasa pilnująca zgodności dwóch pól, konstruktor rzucający wyjątek, <code>std::ifstream</code> i <code>std::getline</code>, <code>try</code> / <code>catch</code>, <code>emplace_back</code>, konstruktor delegujący</div>
+        <div class="trap"><b>Pułapki</b><code>reserve</code> nie tworzy elementów, więc indeks wychodził poza wektor; sprawdzanie pustej mapy w pętli, która dla pustego pliku nie rusza; <code>"tekst" + c</code> przesuwa wskaźnik zamiast doklejać literę; <code>\r</code> na końcu linii w plikach z Windowsa; wyjątek przy zwykłym kliknięciu w ścianę wyłączał grę</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Mapa leży w pliku tekstowym. Konstruktor <code>TileMap</code> czyta go linia po linii przez <code>std::getline</code>, pomija puste linie i końcowe <code>\r</code> z Windowsa, a każdy znak zamienia na kafel. Wiersz innej długości albo nieznany znak to wyjątek z nazwą pliku i numerem linii. Obiekt wtedy w ogóle nie powstaje, więc nie ma „pół mapy”.</p><p>Barykada to dwie rzeczy naraz: kafel <code>Barricade</code> i wpis z HP. Dopóki pola były publiczne, <code>world.cpp</code> musiał pamiętać o obu, a rysowanie robiło <code>at()</code> na wpisie, którego mogło nie być. Teraz zmieniają je tylko <code>placeBarricade</code> i <code>hitBarricade</code>, zawsze razem.</p><p><code>F5</code> buduje nową mapę z pliku. Jeśli plik jest zły, konstruktor rzuca, <code>catch</code> wypisuje komunikat, a w świecie zostaje stara mapa z barykadami.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/tile_map.hpp</span><span>commit 2e3b070</span></div><pre><code><span class="k">class</span> <span class="t">TileMap</span> {
+public:
+    explicit <span class="t">TileMap</span>(<span class="k">const</span> <span class="k">std</span>::vector&lt;<span class="k">std</span>::string&gt;&amp; layout);
+    explicit <span class="t">TileMap</span>(<span class="k">const</span> char *path);
+    <span class="t">TileMap</span>();
+
+    [[nodiscard]] <span class="t">Tile</span> <span class="f">tileAt</span>(<span class="k">int</span> x, <span class="k">int</span> y) <span class="k">const</span>;
+
+    [[nodiscard]] <span class="k">int</span> <span class="f">width</span>() <span class="k">const</span> {<span class="k">return</span> width_;}
+    [[nodiscard]] <span class="k">int</span> <span class="f">height</span>() <span class="k">const</span> {<span class="k">return</span> height_;}
+    [[nodiscard]] <span class="k">float</span> <span class="f">barricadeHp</span>(<span class="k">int</span> x, <span class="k">int</span> y) <span class="k">const</span>;
+    [[nodiscard]] <span class="k">bool</span> <span class="f">collides</span>(<span class="t">Vector2</span> center, <span class="k">float</span> size) <span class="k">const</span>;
+    [[nodiscard]] <span class="k">bool</span> <span class="f">isWall</span>(<span class="t">Vector2</span> point) <span class="k">const</span>;
+    [[nodiscard]] <span class="k">bool</span> <span class="f">isBarricade</span>(<span class="t">Vector2</span> point) <span class="k">const</span>;
+    <span class="k">bool</span> <span class="f">placeBarricade</span>(<span class="k">int</span> x, <span class="k">int</span> y);
+    <span class="k">void</span> <span class="f">hitBarricade</span>(<span class="k">int</span> x, <span class="k">int</span> y, <span class="k">float</span> hp);
+private:
+    <span class="k">int</span> width_ = <span class="n">0</span>;
+    <span class="k">int</span> height_ = <span class="n">0</span>;
+
+    <span class="k">std</span>::vector&lt;<span class="t">Tile</span>&gt; tiles_;
+    <span class="k">std</span>::map&lt;<span class="k">std</span>::pair&lt;<span class="k">int</span>, <span class="k">int</span>&gt;, <span class="k">float</span>&gt; barricadeHp_{};
+    [[nodiscard]] <span class="k">bool</span> <span class="f">isBlocking</span>(<span class="t">Vector2</span> point) <span class="k">const</span>;
+
+    <span class="k">void</span> <span class="f">setTile</span>(<span class="k">int</span> x, <span class="k">int</span> y, <span class="t">Tile</span> tileAt);
+};</code></pre></div><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 2e3b070</span></div><pre><code><span class="t">TileMap</span>::<span class="t">TileMap</span>(<span class="k">const</span> char *path) {
+    <span class="k">std</span>::ifstream <span class="f">file</span>(path);
+    <span class="k">if</span> (!file) <span class="k">throw</span> <span class="k">std</span>::<span class="f">runtime_error</span>(<span class="k">std</span>::<span class="f">string</span>(<span class="s">"cannot open map file: "</span>) + path);
+    <span class="k">std</span>::string row;
+    <span class="k">std</span>::vector&lt;<span class="k">std</span>::vector&lt;<span class="t">Tile</span>&gt;&gt; readedMap{};
+    <span class="k">int</span> i = <span class="n">0</span>;
+    <span class="k">int</span> lineNumber = <span class="n">0</span>;   <span class="c">// numer linii w pliku (od 1, jak w edytorze), razem z pustymi</span>
+    <span class="k">size_t</span> size = <span class="n">0</span>;
+    <span class="k">while</span> (<span class="k">std</span>::<span class="f">getline</span>(file, row)) {
+        ++lineNumber;
+        <span class="k">if</span> (row.<span class="f">empty</span>()) <span class="k">continue</span>;
+        readedMap.<span class="f">emplace_back</span>();
+        <span class="k">if</span> (size == <span class="n">0</span>) size = row.<span class="f">size</span>();
+        <span class="k">else</span> <span class="k">if</span> (size != row.<span class="f">size</span>()) <span class="k">throw</span> <span class="k">std</span>::<span class="f">runtime_error</span>(<span class="k">std</span>::<span class="f">string</span>(path) + <span class="s">":"</span> + <span class="k">std</span>::<span class="f">to_string</span>(lineNumber) + <span class="s">": map in file not rectangle"</span>);
+        <span class="k">for</span> (<span class="k">auto</span> c : row) {
+            <span class="k">switch</span> (c) {
+                <span class="k">case</span> '#':
+                    readedMap[i].<span class="f">push_back</span>(<span class="t">Tile</span>::<span class="t">Wall</span>);
+                    <span class="k">break</span>;
+                <span class="k">case</span> '.':
+                    readedMap[i].<span class="f">push_back</span>(<span class="t">Tile</span>::<span class="t">Floor</span>);
+                    <span class="k">break</span>;
+                <span class="k">case</span> '\r':
+                    <span class="k">continue</span>;
+                default:
+                    <span class="k">throw</span> <span class="k">std</span>::<span class="f">runtime_error</span>(<span class="k">std</span>::<span class="f">string</span>(path) + <span class="s">":"</span> + <span class="k">std</span>::<span class="f">to_string</span>(lineNumber) + <span class="s">": invalid map symbol: \""</span> + c + <span class="s">"\""</span>);
+            }
+        }
+        i++;
+    }
+    <span class="k">if</span> (readedMap.<span class="f">empty</span>()) <span class="k">throw</span> <span class="k">std</span>::<span class="f">runtime_error</span>(<span class="k">std</span>::<span class="f">string</span>(<span class="s">"no map found: "</span>) + path);
+    width_ = static_cast&lt;<span class="k">int</span>&gt;(readedMap[<span class="n">0</span>].<span class="f">size</span>());
+    height_ = static_cast&lt;<span class="k">int</span>&gt;(readedMap.<span class="f">size</span>());
+    tiles_.<span class="f">reserve</span>(width_ * height_);
+    <span class="k">for</span> (<span class="k">const</span> <span class="k">auto</span>&amp; tileRow : readedMap) {
+        <span class="k">for</span> (<span class="k">auto</span> tile : tileRow) {
+            tiles_.<span class="f">push_back</span>(tile);
+        }
+    }
+}</code></pre></div><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 2e3b070</span></div><pre><code><span class="k">bool</span> <span class="t">TileMap</span>::<span class="f">placeBarricade</span>(<span class="k">int</span> x, <span class="k">int</span> y) {
+    <span class="k">if</span> (<span class="f">tileAt</span>(x,y) != <span class="t">Tile</span>::<span class="t">Floor</span>) <span class="k">return</span> <span class="k">false</span>;
+    <span class="f">setTile</span>(x, y, <span class="t">Tile</span>::<span class="t">Barricade</span>);
+    barricadeHp_[{x, y}] = <span class="m">BARRICADE_HP</span>;
+    <span class="k">return</span> <span class="k">true</span>;
+}
+
+<span class="k">void</span> <span class="t">TileMap</span>::<span class="f">hitBarricade</span>(<span class="k">int</span> x, <span class="k">int</span> y, <span class="k">float</span> hp) {
+    <span class="k">if</span> (<span class="f">tileAt</span>(x,y) != <span class="t">Tile</span>::<span class="t">Barricade</span>) <span class="k">throw</span> <span class="k">std</span>::invalid_argument{<span class="s">"No barricade"</span>};
+    barricadeHp_[{x, y}] -= hp;
+    <span class="k">if</span> (barricadeHp_[{x, y}] &lt;= <span class="n">0</span>) {
+        barricadeHp_.<span class="f">erase</span>({x, y});
+        <span class="f">setTile</span>(x, y, <span class="t">Tile</span>::<span class="t">Floor</span>);
+    }
+}</code></pre></div><div class="code"><div class="code-h"><span>src/main.cpp</span><span>commit 2e3b070</span></div><pre><code><span class="k">if</span> (screen == <span class="t">Screen</span>::<span class="t">Playing</span> &amp;&amp; <span class="t">IsKeyPressed</span>(<span class="m">KEY_F5</span>)) {
+    <span class="t">TileMap</span> newMap;
+    try {
+        newMap = <span class="t">TileMap</span>(<span class="s">"assets/warehouse.umap"</span>);
+    }<span class="f">catch</span> (<span class="k">const</span> <span class="k">std</span>::runtime_error&amp; e) {
+        <span class="k">std</span>::cerr&lt;&lt; e.<span class="f">what</span>() &lt;&lt; <span class="s">"\n"</span>;
+        newMap = world.map;
+    }
+    world.map = newMap;
+}</code></pre></div><h4>Historia błędów</h4><p>Pierwsza wersja robiła <code>reserve</code> i od razu <code>readedMap[i].push_back</code>. <code>reserve</code> tylko rezerwuje pamięć, a wierszy dalej jest zero, więc gra kończyła się assertem <code>__n &lt; this-&gt;size()</code>. Pomogło <code>emplace_back()</code> na początku każdej linii.</p><p><code>placeBarricade</code> rzucało wyjątek, gdy kafel nie był podłogą, a sprawdzenie zniknęło z <code>world.cpp</code>. Prawy przycisk na ścianie wyłączał grę, a złom znikał przed próbą. Teraz metoda zwraca <code>bool</code>: kliknięcie w ścianę to zwykła sytuacja, a nie wyjątkowa.</p></div></details>
     </div>
   </article>
 
