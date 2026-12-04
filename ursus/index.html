@@ -149,7 +149,7 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="status">
       <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">4 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">MVP · misje 1–10</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">gotowe: przetrwać jedną noc</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">kod po angielsku i zombie</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">mapa z pliku</div></div>
     </div>
   </header>
 
@@ -182,10 +182,43 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">15<span>w trakcie</span></div>
+    <div class="num">16<span>w trakcie</span></div>
+    <div>
+      <h3>Mapa z pliku</h3>
+      <p>Mapa wyprowadza się z kodu do pliku tekstowego, a <code>F5</code> wczytuje ją od nowa w trakcie gry: dorysowuję ścianę w pliku i od razu po niej chodzę. Przy okazji mapa staje się klasą, która sama pilnuje barykad i ich wytrzymałości.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">15<span>4.12.2026</span></div>
     <div>
       <h3>Kod po angielsku i zombie</h3>
-      <p>Nazwy w kodzie przechodzą na angielski, żeby repo dało się kiedyś pokazać publicznie. Napisy w grze zostają po polsku. A zielone kółka zamieniają się w zombie z obrazka, zwrócone w stronę gracza.</p>
+      <a class="shot" href="img/15_zombie.png"><img src="img/15_zombie.png" width="1280" height="720" loading="lazy" alt="Noc: w stożku latarki idą na gracza zombie z wyciągniętymi rękami, jeden trafiony świeci na czerwono"></a>
+      <p>Nazwy w kodzie są teraz po angielsku: <code>World</code>, <code>Player</code>, <code>Enemy</code> i około 200 innych. Ustaliłem słowniczek, a podmianę według niego zrobił Claude skryptem, który omija napisy i komentarze, więc gra dalej mówi po polsku. Przed i po zmianie gra zachowuje się identycznie, co do piksela.</p>
+      <p>Na ekranie: zielone kółka zamieniłem na zombie z tej samej paczki Kenney co gracz. Każdy jest zwrócony w stronę gracza i idzie na niego z wyciągniętymi rękami, a po trafieniu na chwilę czerwienieje. Obie tekstury trzymam w jednej strukturze w <code>main</code>, poza stanem gry.</p>
+      <div class="learned">
+        <div><b>C++</b>kolizje nazw z biblioteką w C bez przestrzeni nazw, reguła zera (struktura, która sama sprząta i blokuje kopiowanie, choć nic w niej nie piszę), <code>std::atan2</code> z wektora kierunku, operator <code>?:</code>, tint w <code>DrawTexturePro</code>, <code>git mv</code></div>
+        <div class="trap"><b>Pułapki</b>własny <code>struct Wave</code> zderza się z typem dźwięku z raylib; tint z alfą 60 robił zombie przezroczystym zamiast czerwonym, bo alfa też się mnoży; kolor wpisany wprost zamiast stałej; mapa tekstur w zmiennej globalnej ładowałaby obrazki przed otwarciem okna</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Nazwy zmieniły się według słowniczka (<code>misje/15_nazwy.md</code>): około 200 nazw i 12 plików. Podmianę zrobił Claude skryptem, który omija napisy i komentarze, więc gra dalej mówi po polsku. Zrzuty sprzed i po zmianie, przy tym samym ziarnie losowania i stałym kroku czasu, są identyczne co do piksela.</p><p>Zombie ma pole <code>angle</code>. Liczy je <code>updateEnemies</code> z tego samego wektora, którym zombie idzie do gracza, a <code>drawEnemy</code> tylko je pokazuje. Błysk po trafieniu to <code>tint</code>: ostatni argument <code>DrawTexturePro</code> mnoży kolory obrazka, więc <code>WHITE</code> zostawia go bez zmian, a czerwonawy kolor go barwi.</p><p>Tekstury trzyma <code>struct Sprites</code> w <code>main</code>. Nie ma w nim konstruktora, destruktora ani <code>= delete</code> (reguła zera): kompilator składa sprzątanie z destruktorów pól i sam usuwa kopiowanie, bo pól skopiować się nie da.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/resources.hpp</span><span>commit 08f800e</span></div><pre><code><span class="k">struct</span> <span class="t">Sprites</span> {
+    <span class="t">OwnedTexture</span> player{<span class="s">"assets/gracz.png"</span>};
+    <span class="t">OwnedTexture</span> zombie{<span class="s">"assets/zombie.png"</span>};
+};</code></pre></div><div class="code"><div class="code-h"><span>src/enemy.cpp</span><span>commit 08f800e</span></div><pre><code><span class="k">for</span> (<span class="k">auto</span>&amp; w : enemies) {
+    <span class="k">if</span> (w.hitTimer &gt;<span class="n">0</span>) {
+        w.hitTimer -= dt;
+    }
+    <span class="t">Vector2</span> direction = <span class="t">Vector2Normalize</span>(player.<span class="f">position</span>() - w.position);
+    w.angle = <span class="k">std</span>::<span class="f">atan2</span>(direction.y, direction.x);
+    w.position = <span class="f">moveWithCollisions</span>(map, w.position, direction * w.speed * dt, w.radius * <span class="n">2</span>);
+}</code></pre></div><div class="code"><div class="code-h"><span>src/enemy.cpp</span><span>commit 08f800e</span></div><pre><code><span class="k">void</span> <span class="f">drawEnemy</span>(<span class="k">const</span> <span class="t">Enemy</span>&amp; enemy, <span class="k">const</span> <span class="t">OwnedTexture</span>&amp; texture) {
+    <span class="k">const</span> <span class="k">auto</span> color = enemy.hitTimer &lt;= <span class="n">0</span> ? <span class="m">WHITE</span> : <span class="m">ENEMY_HIT_COLOR</span>;
+    <span class="t">DrawTexturePro</span>(texture.<span class="f">texture</span>(),
+            {.x = <span class="n">0</span>,.y = <span class="n">0</span>, .width = texture.<span class="f">width</span>(), .height = texture.<span class="f">height</span>()},
+            {.x = enemy.position.x, .y = enemy.position.y, .width = texture.<span class="f">width</span>()* <span class="m">ENEMY_SPRITE_SCALE</span>, .height = texture.<span class="f">height</span>()* <span class="m">ENEMY_SPRITE_SCALE</span>},
+            {.x = texture.<span class="f">width</span>() * <span class="m">ENEMY_SPRITE_SCALE</span> * <span class="n">0.5f</span>, .y = texture.<span class="f">height</span>() * <span class="m">ENEMY_SPRITE_SCALE</span> * <span class="n">0.5f</span>},
+            enemy.angle * <span class="n">180.0f</span> / <span class="k">std</span>::numbers::pi_v&lt;<span class="k">float</span>&gt;,
+            color);
+}</code></pre></div><h4>Historia błędów</h4><p>Własny typ <code>Wave</code> się nie kompiluje: <code>redefinition of 'struct Wave'</code>, bo raylib ma już taki typ do dźwięku, a jako biblioteka w C nie ma przestrzeni nazw. Stąd <code>EnemyWave</code> i <code>OwnedTexture</code> zamiast <code>Texture</code>.</p><p>Pierwszy kolor trafienia miał alfę 60. Tint mnoży też przezroczystość, więc trafiony zombie zamiast czerwienieć robił się w trzech czwartych przezroczysty i w nocy prawie znikał. Pomogło <code>a = 255</code>.</p></div></details>
     </div>
   </article>
 
