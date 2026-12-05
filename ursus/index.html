@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 14%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -147,9 +147,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">6 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
-      <div class="stat"><div class="stat-k">MVP · misje 1–10</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">gotowe: przetrwać jedną noc</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">mapa z kafelków</div></div>
+      <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">1 <small>/ 7 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">Gotowe</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">MVP (misje 1–10) i przebudowa na klasy</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">log zdarzeń</div></div>
     </div>
   </header>
 
@@ -182,10 +182,85 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">18<span>w trakcie</span></div>
+    <div class="num">19<span>w trakcie</span></div>
+    <div>
+      <h3>Log zdarzeń</h3>
+      <p>Gra zacznie mówić, co się dzieje: w rogu ekranu krótkie komunikaty w stylu „+2 Naboje”, „Fala 3”, „Barykada pękła!”, ostatnie pięć. Pod spodem mój własny szablon bufora kołowego, czyli powrót ćwiczenia z sierpnia, tym razem z konkretnym powodem.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">18<span>5.12.2026</span></div>
     <div>
       <h3>Mapa z kafelków</h3>
-      <p>Pierwsza misja po przebudowie, więc czas na duży skok na ekranie: zamiast szarych kwadratów betonowe płyty, bloki ścian i drewniane skrzynki jako barykady. Żeby kilka wersji podłogi zmieściło się w jednej liście, tekstura musi nauczyć się przenoszenia, czyli <code>std::move</code> i reguła pięciu.</p>
+      <a class="shot" href="img/18_kafle.png"><img src="img/18_kafle.png" width="1280" height="720" loading="lazy" alt="Ta sama chwila przed i po: po lewej szachownica z szarych kwadratów, po prawej betonowe płyty, jasne bloki ścian i rząd drewnianych skrzynek, coraz bledszych w miarę utraty wytrzymałości"></a>
+      <p>Pierwsza misja po przebudowie i największa zmiana na ekranie od dawna. Po lewej ta sama chwila przed misją, po prawej po: betonowe płyty w czterech wersjach, bloki ścian i drewniane skrzynki jako barykady. Im mniej wytrzymałości, tym bledsza skrzynka. Kafelki są z darmowej paczki Kenney.</p>
+      <p>Wersja płyty zależy tylko od pozycji, więc podłoga nie miga. Żeby cztery podłogi zmieściły się w jednym <code>std::vector</code>, tekstura nauczyła się przenoszenia: zabiera zasób innemu obiektowi i zostawia go pustym, zamiast kopiować.</p>
+      <div class="learned">
+        <div><b>C++</b>przenoszenie (<code>T&amp;&amp;</code>, <code>noexcept</code>), reguła pięciu, co <code>std::vector</code> robi z elementami, gdy rośnie, <code>std::initializer_list</code>, deklaracja zapowiadająca, funkcja pomocnicza w <code>namespace { }</code></div>
+        <div class="trap"><b>Pułapki</b>konstruktor przenoszący z <code>const</code> nie zerował oryginału i tekstury znikały przy wzroście wektora (czarne kwadraty); lista w <code>{}</code> zawsze kopiuje; <code>DrawTextureV</code> nie skaluje, więc kafle nachodziły na siebie; <code>(x * 21 + y * 37) % 4</code> to to samo co <code>(x + y) % 4</code></div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p><code>OwnedTexture</code> nie da się kopiować (dwa destruktory zwolniłyby ten sam obrazek), ale od teraz da się ją <b>przenieść</b>. Konstruktor przenoszący bierze numer tekstury od innego obiektu i zeruje go u niego. Pusta tekstura ma <code>id == 0</code>, a <code>UnloadTexture</code> takiej nie rusza, więc destruktor oryginału nic nie robi.</p><p>To jest potrzebne do <code>std::vector</code>. Gdy wektorowi kończy się miejsce, bierze większy blok pamięci i przenosi tam stare elementy. Bez przenoszenia musiałby kopiować, a tego tekstura nie pozwala. Lista ścieżek idzie przez funkcję, która robi <code>reserve</code> i <code>emplace_back</code>: każda tekstura powstaje od razu na swoim miejscu.</p><p>Wszystkie kafle rysuje jedna funkcja pomocnicza: cały obrazek przeskalowany do kafla 32×32 z danym kolorem. Wersja podłogi zależy tylko od <code>x</code> i <code>y</code>, a skrzynka dostaje przezroczystość z HP barykady.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/resources.cpp</span><span>commit 6377ffb</span></div><pre><code><span class="t">OwnedTexture</span>::<span class="t">OwnedTexture</span>(<span class="t">OwnedTexture</span>&amp;&amp; other) noexcept : <span class="f">texture_</span>(other.texture_) {
+    other.texture_ = {};
+}
+
+<span class="t">OwnedTexture</span>&amp; <span class="t">OwnedTexture</span>::operator=(<span class="t">OwnedTexture</span>&amp;&amp; other) noexcept {
+    <span class="k">if</span> (this == &amp;other) <span class="k">return</span> *this;
+    <span class="t">UnloadTexture</span>(texture_);
+    texture_ = other.texture_;
+    other.texture_ = {};
+    <span class="k">return</span> *this;
+}</code></pre></div><div class="code"><div class="code-h"><span>src/resources.hpp</span><span>commit 6377ffb</span></div><pre><code>inline <span class="k">std</span>::vector&lt;<span class="t">OwnedTexture</span>&gt; <span class="f">createFloorTextures</span>(<span class="k">std</span>::initializer_list&lt;<span class="k">const</span> char*&gt; paths){
+    <span class="k">std</span>::vector&lt;<span class="t">OwnedTexture</span>&gt; textures;
+    textures.<span class="f">reserve</span>(paths.<span class="f">size</span>());
+    <span class="k">for</span> (<span class="k">const</span> char* path : paths) {
+        textures.<span class="f">emplace_back</span>(path);
+    }
+    <span class="k">return</span> textures;
+}
+
+<span class="k">struct</span> <span class="t">Sprites</span> {
+    <span class="t">OwnedTexture</span> player{<span class="s">"assets/gracz.png"</span>};
+    <span class="t">OwnedTexture</span> zombie{<span class="s">"assets/zombie.png"</span>};
+    <span class="t">OwnedTexture</span> wall{<span class="s">"assets/tiles/wall.png"</span>};
+    <span class="t">OwnedTexture</span> barricade{<span class="s">"assets/tiles/crate.png"</span>};
+    <span class="k">std</span>::vector&lt;<span class="t">OwnedTexture</span>&gt; floors = <span class="f">createFloorTextures</span>({
+        <span class="s">"assets/tiles/floor1.png"</span>,
+        <span class="s">"assets/tiles/floor2.png"</span>,
+        <span class="s">"assets/tiles/floor3.png"</span>,
+        <span class="s">"assets/tiles/floor4.png"</span>
+    });
+};</code></pre></div><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 6377ffb</span></div><pre><code>namespace {
+    <span class="k">constexpr</span> <span class="t">Color</span> <span class="m">FLOOR_TINT</span>{.r = <span class="n">120</span>, .g = <span class="n">125</span>, .b = <span class="n">130</span>, .a = <span class="n">255</span>};
+
+    <span class="k">void</span> <span class="f">drawTile</span>(<span class="k">const</span> <span class="t">OwnedTexture</span>&amp; texture, <span class="k">int</span> x, <span class="k">int</span> y, <span class="t">Color</span> tint) {
+        <span class="t">DrawTexturePro</span>(texture.<span class="f">texture</span>(),
+                       {.x = <span class="n">0</span>, .y = <span class="n">0</span>, .width = texture.<span class="f">width</span>(), .height = texture.<span class="f">height</span>()},
+                       {.x = static_cast&lt;<span class="k">float</span>&gt;(x) * <span class="m">TILE_SIZE</span>, .y = static_cast&lt;<span class="k">float</span>&gt;(y) * <span class="m">TILE_SIZE</span>,
+                        .width = <span class="m">TILE_SIZE</span>, .height = <span class="m">TILE_SIZE</span>},
+                       {.x = <span class="n">0</span>, .y = <span class="n">0</span>},
+                       <span class="n">0</span>,
+                       tint);
+    }
+}
+
+<span class="k">void</span> <span class="f">drawMap</span>(<span class="k">const</span> <span class="t">TileMap</span>&amp; map, <span class="k">const</span> <span class="t">Sprites</span>&amp; sprites) {
+    <span class="k">for</span> (<span class="k">int</span> y = <span class="n">0</span>; y &lt; map.<span class="f">height</span>(); y++) {
+        <span class="k">for</span> (<span class="k">int</span> x = <span class="n">0</span>; x &lt; map.<span class="f">width</span>(); x++) {
+            <span class="k">const</span> <span class="t">Tile</span> tile = map.<span class="f">tileAt</span>(x, y);
+            <span class="k">if</span> (tile == <span class="t">Tile</span>::<span class="t">Wall</span>) {
+                <span class="f">drawTile</span>(sprites.wall, x, y, <span class="m">WHITE</span>);
+                <span class="k">continue</span>;
+            }
+            <span class="c">// wersja podłogi zależy tylko od pozycji kafla, więc nie miga</span>
+            <span class="k">const</span> <span class="k">auto</span>&amp; floor = sprites.floors[static_cast&lt;<span class="k">std</span>::<span class="k">size_t</span>&gt;(x * <span class="n">2137</span> + y * y * <span class="n">7</span>) % sprites.floors.<span class="f">size</span>()];
+            <span class="f">drawTile</span>(floor, x, y, <span class="m">FLOOR_TINT</span>);
+            <span class="k">if</span> (tile == <span class="t">Tile</span>::<span class="t">Barricade</span>) {
+                <span class="f">drawTile</span>(sprites.barricade, x, y, <span class="t">Fade</span>(<span class="m">WHITE</span>, map.<span class="f">barricadeHp</span>(x, y) / <span class="m">BARRICADE_HP</span> * <span class="n">0.6f</span> + <span class="n">0.4f</span>));
+            }
+        }
+    }
+}</code></pre></div><h4>Historia błędów</h4><p>Pierwszy konstruktor przenoszący brał <code>const OwnedTexture&amp;&amp;</code>. Z <code>const</code> nic nie można zabrać, więc tylko kopiował numer. Przy drugiej i trzeciej podłodze wektor rósł, stare kopie umierały i zwalniały tekstury, których używały już nowe. Log raylib pokazał <code>Unloaded</code> zaraz po wczytaniu, a karta graficzna oddawała zwolnione numery kolejnym teksturom: w grze czarne kwadraty i podłoga z cudzym obrazkiem.</p><p>Lista <code>{OwnedTexture{...}, ...}</code> wprost w polu <code>Sprites</code> się nie kompilowała, nawet z poprawnym przenoszeniem. <code>std::initializer_list</code> trzyma elementy jako <code>const</code>, więc wektor może je tylko kopiować.</p><p>Wzór na wersję podłogi <code>(x * 21 + y * 37) % 4</code> dawał te same ukośne pasy co <code>(x + y) % 4</code>: 21 i 37 dają resztę 1 z dzielenia przez 4, a przy <code>% 4</code> liczą się tylko reszty.</p></div></details>
     </div>
   </article>
 
