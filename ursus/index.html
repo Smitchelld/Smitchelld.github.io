@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 83%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -147,9 +147,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">5 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">Przebudowa na klasy</div><div class="stat-v">6 <small>/ 6 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">MVP · misje 1–10</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">gotowe: przetrwać jedną noc</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">fale na ekranie</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">mapa z kafelków</div></div>
     </div>
   </header>
 
@@ -176,16 +176,73 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
       </ul>
     </div>
   </div>
-  <p class="how-note">Pierwsze misje miały gotowy szkielet z lukami do uzupełnienia. Od misji 8 dostaję tylko opis i wskazówki, a projektuję sam. Czasem, na moją prośbę, Claude robi w kodzie coś mechanicznego. Wtedy jest to zapisane w commicie: na przykład w misji 15 przetłumaczył nazwy w kodzie na angielski według słowniczka, który ustaliłem i zatwierdziłem.</p>
+  <p class="how-note">Pierwsze misje miały gotowy szkielet z lukami do uzupełnienia. Od misji 8 dostaję tylko opis i wskazówki, a projektuję sam. Czasem, na moją prośbę, Claude robi w kodzie coś mechanicznego albo drobne poprawki po review. Na przykład w misji 15 przetłumaczył nazwy w kodzie na angielski według słowniczka, który ustaliłem i zatwierdziłem.</p>
 
   <h2>Devlog</h2>
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">17<span>w trakcie</span></div>
+    <div class="num">18<span>w trakcie</span></div>
+    <div>
+      <h3>Mapa z kafelków</h3>
+      <p>Pierwsza misja po przebudowie, więc czas na duży skok na ekranie: zamiast szarych kwadratów betonowe płyty, bloki ścian i drewniane skrzynki jako barykady. Żeby kilka wersji podłogi zmieściło się w jednej liście, tekstura musi nauczyć się przenoszenia, czyli <code>std::move</code> i reguła pięciu.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">17<span>5.12.2026</span></div>
     <div>
       <h3>Fale na ekranie</h3>
-      <p>Ostatnia misja przebudowy na klasy: fale wrogów dostają własną klasę, a w nocy widać wreszcie, co nadchodzi. Na początku każdej fali na ekranie pojawia się czerwone „FALA 3”, a w rogu odlicza się czas do następnej.</p>
+      <a class="shot" href="img/17_fale.png"><img src="img/17_fale.png" width="1280" height="720" loading="lazy" alt="Noc, druga doba: pod paskiem doby czerwony napis FALA 3, w prawym rogu odliczanie do następnej fali, a gracza w świetle latarki oblega tłum zombie"></a>
+      <p>W nocy widać wreszcie, co nadchodzi. Na początku każdej fali pod paskiem doby pojawia się czerwone „FALA 3” i zanika, a w rogu odlicza się czas do następnej. Na zrzucie druga noc i trzecia fala.</p>
+      <p>To ostatnia misja przebudowy na klasy. Fala ma prywatne pola, a jej stałe i pomocnicze rzeczy nie wychodzą poza plik <code>.cpp</code>. Metoda <code>update</code> mówi, w której klatce zaczęła się nowa fala, więc napis ustawia się raz, a nie co klatkę. Poza HUD-em gra wygląda co do piksela tak samo jak przed zmianą.</p>
+      <div class="learned">
+        <div><b>C++</b>interfejs w nagłówku a implementacja w <code>.cpp</code>, anonimowa przestrzeń nazw, <code>explicit</code> i inicjalizacja pola przez <code>{}</code>, <code>= default</code>, wykrywanie zbocza przez wartość zwracaną</div>
+        <div class="trap"><b>Pułapki</b><code>.day = ...</code> nie działa dla klasy z prywatnymi polami; czas do fali chwilami ujemny dawał <code>-0</code> w odliczaniu; przy zmianach w HUD-zie po cichu zniknął pasek staminy</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Pola fali (czas do fali, czas do wroga, ilu już wyszło, numer, dzień) czyta i zmienia tylko <code>update</code>, więc są prywatne. Na zewnątrz zostały konstruktor z dniem i dwie metody odczytu. Stałe, których potrzebuje tylko <code>enemy_wave.cpp</code>, siedzą w anonimowej przestrzeni nazw: reszta gry ich nie widzi.</p><p>Konstruktor z dniem jest <code>explicit</code> i rzuca wyjątek przy ujemnym dniu. Obok jest zwykły <code>EnemyWave() = default</code>, więc <code>World{}</code> buduje falę bez ostrzeżeń, a rano świat robi po prostu <code>EnemyWave(day - 1)</code>.</p><p><code>update</code> zwraca <code>true</code> w klatce, w której zaczyna się nowa fala. Świat ustawia wtedy timer napisu „FALA N”, który zanika co klatkę, tak samo jak „Noc” po zmianie pory dnia.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/enemy_wave.hpp</span><span>commit e63d188</span></div><pre><code><span class="k">class</span> <span class="t">EnemyWave</span> {
+public:
+    <span class="t">EnemyWave</span>() = default;
+    explicit <span class="t">EnemyWave</span>(<span class="k">int</span> day);
+
+    <span class="k">bool</span> <span class="f">update</span>(<span class="k">std</span>::vector&lt;<span class="t">Enemy</span>&gt;&amp; enemies, <span class="k">float</span> dt);
+
+    [[nodiscard]] <span class="k">int</span> <span class="f">waveNumber</span>() <span class="k">const</span>{<span class="k">return</span> waveNumber_;}
+    [[nodiscard]] <span class="k">float</span> <span class="f">timeToWave</span>() <span class="k">const</span>{<span class="k">return</span> timeToWave_;}
+private:
+    <span class="k">float</span> timeToWave_{};
+    <span class="k">float</span> timeToEnemy_{};
+    <span class="k">int</span> spawned_{};
+    <span class="k">int</span> waveNumber_{};
+    <span class="k">int</span> day_{};
+};</code></pre></div><div class="code"><div class="code-h"><span>src/enemy_wave.cpp</span><span>commit e63d188</span></div><pre><code>namespace {
+    <span class="k">constexpr</span> <span class="k">float</span> <span class="m">WAVE_INTERVAL</span> = <span class="n">25.f</span>;
+    <span class="k">constexpr</span> <span class="k">float</span> <span class="m">ENEMY_INTERVAL</span> = <span class="n">0.8f</span>;
+    <span class="k">constexpr</span> <span class="k">float</span> <span class="m">SPEED_SPREAD</span> = <span class="n">0.15f</span>;
+}
+
+<span class="t">EnemyWave</span>::<span class="t">EnemyWave</span>(<span class="k">const</span> <span class="k">int</span> day):day_{day} {
+    <span class="k">if</span> (day_ &lt; <span class="n">0</span>) <span class="k">throw</span> <span class="k">std</span>::invalid_argument{<span class="s">"day is less than zero"</span>};
+}
+
+<span class="k">bool</span> <span class="t">EnemyWave</span>::<span class="f">update</span>(<span class="k">std</span>::vector&lt;<span class="t">Enemy</span>&gt;&amp; enemies, <span class="k">const</span> <span class="k">float</span> dt) {
+    <span class="k">bool</span> started = <span class="k">false</span>;
+    <span class="k">if</span> (timeToWave_ &lt;= <span class="n">0</span>) {
+        waveNumber_++;
+        timeToWave_ = <span class="m">WAVE_INTERVAL</span>;
+        spawned_ = <span class="n">0</span>;
+        started = <span class="k">true</span>;
+    }
+    <span class="k">if</span> (timeToEnemy_ &lt;= <span class="n">0</span> <span class="k">and</span> spawned_ &lt; waveNumber_ + day_) {</code></pre></div><div class="code"><div class="code-h"><span>src/world.cpp</span><span>commit e63d188</span></div><pre><code><span class="k">if</span> (world.lastTimeOfDay == <span class="t">TimeOfDay</span>::<span class="t">Night</span>) {
+    <span class="k">if</span> (world.wave.<span class="f">update</span>(world.enemies, dt)) {
+        world.waveTextTimer = <span class="m">WAVE_TEXT_TIME</span>;
+    }
+}</code></pre></div><div class="code"><div class="code-h"><span>src/world.cpp</span><span>commit e63d188</span></div><pre><code><span class="k">if</span> (world.lastTimeOfDay == <span class="t">TimeOfDay</span>::<span class="t">Night</span>) {
+    <span class="c">// po update czas do fali bywa odrobinę ujemny, więc bez max pokazałoby "-0"</span>
+    <span class="k">const</span> <span class="k">float</span> secondsToWave = <span class="k">std</span>::<span class="f">ceil</span>(<span class="k">std</span>::<span class="f">max</span>(<span class="n">0.f</span>, world.wave.<span class="f">timeToWave</span>()));
+    <span class="k">const</span> <span class="k">auto</span> waveTimeText = <span class="k">std</span>::<span class="f">format</span>(<span class="s">"Fala {}, nastepna za {:.0f} s"</span>, world.wave.<span class="f">waveNumber</span>(), secondsToWave);
+    <span class="t">DrawText</span>(waveTimeText.<span class="f">c_str</span>(), width - <span class="t">MeasureText</span>(waveTimeText.<span class="f">c_str</span>(), <span class="n">20</span>) - <span class="n">16</span>, <span class="n">50</span>, <span class="n">20</span>, <span class="m">GRAY</span>);
+}</code></pre></div><h4>Historia błędów</h4><p>Po <code>update</code> czas do następnej fali bywa odrobinę ujemny (np. −0,0165 s), więc odliczanie przez jedną klatkę pokazywało <code>-0</code>. Teraz HUD bierze <code>std::max(0.f, ...)</code> i zaokrągla w górę.</p><p>Przy przerabianiu HUD-u zniknęła linia rysująca pasek staminy. Kompilator nic nie zgłosił, bo kod był poprawny, tylko niekompletny. Wyszło dopiero na zrzucie z gry porównanym z poprzednim commitem.</p></div></details>
     </div>
   </article>
 
