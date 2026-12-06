@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 31%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 38%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -147,9 +147,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">4 <small>/ 13 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">5 <small>/ 13 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">Gotowe</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">MVP (misje 1–10) i przebudowa na klasy</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">kryjówka</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">legenda kafli i warsztat</div></div>
     </div>
   </header>
 
@@ -182,10 +182,60 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">22<span>w trakcie</span></div>
+    <div class="num">23<span>w trakcie</span></div>
+    <div>
+      <h3>Legenda kafli</h3>
+      <p>Plik mapy sam mówi, jak wygląda: na górze legenda „symbol, rodzaj kafla, tekstura”, a w siatce symbole z niej. Nowy wygląd to jedna linia w pliku, bez zmian w kodzie. Droga dostaje asfalt z pasem i trawę, a kryjówka parkiet. Zaraz potem warsztat: ulepszenia broni, latarki i barykad za złom.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">22<span>6.12.2026</span></div>
     <div>
       <h3>Kryjówka</h3>
-      <p>Gra dostaje dom. Zaczynam w łóżku w kryjówce, z której droga prowadzi do reszty świata. Śmierć poza kryjówką to pobudka o świcie z połową ekwipunku, a śmierć w kryjówce kończy grę.</p>
+      <a class="shot" href="img/22_kryjowka.png"><img src="img/22_kryjowka.png" width="1280" height="720" loading="lazy" alt="Cztery kadry: noc na drodze o 22:00, ekran Nie Zyjesz, pobudka w kryjówce obok łóżka o 6:00 z połową naboi, ekran Koniec Gry po śmierci w kryjówce"></a>
+      <p>Gra dostała dom. Nowa mapa, kryjówka z łóżkiem, i drzwi do niej z drogi. Zaczynam w kryjówce, a śmierć przestała być zawsze końcem: poza kryjówką pojawia się ekran śmierci, a po <code>R</code> budzę się w kryjówce o 6:00, z pełnym HP i połową ekwipunku. Mapa, na której zginąłem, zapisuje się jak przy zwykłym wyjściu, więc barykady czekają. Śmierć w samej kryjówce kończy grę.</p>
+      <div class="learned">
+        <div><b>C++</b>jeden konstruktor mapy po nazwie, który sam składa ścieżkę; <code>std::optional</code> na łóżko; zmiana wartości mapy w pętli przez <code>std::views::values</code> i referencję; przewijanie zegara metodą, która sama pilnuje doby</div>
+        <div class="trap"><b>Pułapki</b>ścieżka składana dwa razy (<code>assets/assets/warehouse.umap.umap</code>); „zawsze następny dzień” przeskakiwałby dobę przy śmierci po północy; skok zegara z nocy na świt doliczyłby przetrwaną noc</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Śmierć sprawdza <code>main</code> zaraz po <code>updateWorld</code>, czyli w tej samej klatce, w której zombie zadał ostatni cios. Lokacja decyduje o ekranie: w kryjówce <code>End</code>, gdzie indziej <code>Death</code>. Na obu świat stoi, bo <code>updateWorld</code> chodzi tylko dla żywego gracza.</p><p><code>R</code> na ekranie śmierci woła <code>respawn</code>: zapis mapy, na której gracz zginął, wczytanie kryjówki (z jej zapisem), czyszczenie wrogów, pocisków i przedmiotów, przewinięcie zegara, połowa ekwipunku i pełne HP. Na końcu <code>lastTimeOfDay</code> dostaje porę po przewinięciu, żeby skok z nocy na świt nie doliczył przetrwanej nocy.</p><p><code>skipTo</code> idzie do najbliższej podanej godziny przed nami: jeśli jest później niż teraz, to dziś, a jeśli wcześniej, to jutro. Śmierć o 2:00 w nocy daje 6:00 tego samego dnia.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/main.cpp</span><span>commit ff302cc</span></div><pre><code><span class="t">World</span> <span class="f">newGame</span>() {
+    <span class="f">removeSavedLocations</span>();
+    screen = <span class="t">Screen</span>::<span class="t">Playing</span>;
+    <span class="k">return</span> <span class="t">World</span>{};
+}
+
+<span class="k">void</span> <span class="f">respawn</span>(<span class="t">World</span>&amp; world, <span class="t">Camera2D</span>&amp; camera) {
+    <span class="f">saveLocation</span>(world.map, world.mapName);
+    world.mapName = <span class="s">"shelter"</span>;
+    world.map = <span class="f">loadLocation</span>(world.mapName);
+    world.bullets.<span class="f">clear</span>();
+    world.enemies.<span class="f">clear</span>();
+    world.items.<span class="f">clear</span>();
+    world.clock.<span class="f">skipTo</span>(<span class="n">6.f</span>);
+    world.player.<span class="f">respawn</span>();
+    world.player.<span class="f">move</span>({<span class="n">3</span>*<span class="m">TILE_SIZE</span>, <span class="n">3</span>*<span class="m">TILE_SIZE</span>});
+    camera.target = world.player.<span class="f">position</span>();
+    screen = <span class="t">Screen</span>::<span class="t">Playing</span>;
+    world.lastTimeOfDay = world.clock.<span class="f">timeOfDay</span>();
+}</code></pre></div><div class="code"><div class="code-h"><span>src/clock.cpp</span><span>commit ff302cc</span></div><pre><code><span class="k">void</span> <span class="t">Clock</span>::<span class="f">skipTo</span>(<span class="k">float</span> time) {
+    <span class="k">if</span> (time &gt; hour_) {
+        hour_ = time;
+    }<span class="k">else</span> {
+        hour_ = time;
+        day_++;
+    }
+}</code></pre></div><div class="code"><div class="code-h"><span>src/player.cpp</span><span>commit ff302cc</span></div><pre><code><span class="k">void</span> <span class="t">Player</span>::<span class="f">removeHalfInventory</span>() {
+    <span class="k">for</span> (<span class="k">auto</span> &amp;amount: inventory_ | <span class="k">std</span>::views::values) {
+        amount -= amount/<span class="n">2</span>;
+    }
+}
+
+<span class="k">void</span> <span class="t">Player</span>::<span class="f">respawn</span>() {
+    <span class="f">removeHalfInventory</span>();
+    hp_ = <span class="m">MAX_HP</span>;
+    stamina_ = <span class="n">0.f</span>;
+}</code></pre></div><h4>Historia błędów</h4><p>Składanie ścieżki mapy przeszło do konstruktora <code>TileMap</code>, ale <code>World</code> i <code>F5</code> dalej podawały gotową ścieżkę zamiast nazwy. Konstruktor potraktował ją jak nazwę i dokleił drugi raz <code>assets/</code> i <code>.umap</code>: <code>cannot open map file: assets/assets/warehouse.umap.umap</code>. Teraz wszędzie idzie sama nazwa, a <code>getMapPath</code> jest schowana w <code>namespace {}</code>, więc z zewnątrz nie da się jej zawołać drugi raz.</p></div></details>
     </div>
   </article>
 
