@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 23%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 31%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -147,9 +147,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">3 <small>/ 13 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">4 <small>/ 13 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">Gotowe</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">MVP (misje 1–10) i przebudowa na klasy</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">pamięć lokacji</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">kryjówka</div></div>
     </div>
   </header>
 
@@ -182,10 +182,91 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">21<span>w trakcie</span></div>
+    <div class="num">22<span>w trakcie</span></div>
+    <div>
+      <h3>Kryjówka</h3>
+      <p>Gra dostaje dom. Zaczynam w łóżku w kryjówce, z której droga prowadzi do reszty świata. Śmierć poza kryjówką to pobudka o świcie z połową ekwipunku, a śmierć w kryjówce kończy grę.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">21<span>6.12.2026</span></div>
     <div>
       <h3>Pamięć lokacji</h3>
-      <p>Świat zaczyna pamiętać. Barykady postawione w magazynie mają stać po powrocie z drogi, z tym samym HP. Stan opuszczonej mapy trafia do pliku tymczasowego, a nowa gra te pliki kasuje.</p>
+      <a class="shot" href="img/21_pamiec.png"><img src="img/21_pamiec.png" width="1280" height="720" loading="lazy" alt="Magazyn z dwoma rzędami skrzynek o różnej przezroczystości przed wyjściem na drogę i po powrocie, wyglądają tak samo; pod spodem treść pliku saves/warehouse.usave z liniami barricade x y hp"></a>
+      <p>Świat zaczął pamiętać. Barykady postawione w magazynie stoją po powrocie z drogi, z tym samym HP. Przy wyjściu z mapy jej stan trafia do zwykłego pliku tekstowego (na dole zrzutu), a przy wejściu gra wczytuje mapę i dostawia z niego barykady. Nowa gra kasuje wszystkie zapisy.</p>
+      <div class="learned">
+        <div><b>C++</b><code>std::ofstream</code>, <code>std::filesystem</code> (ścieżki, tworzenie i kasowanie folderu), argument domyślny, czytanie linia po linii przez <code>std::istringstream</code> ze sprawdzeniem, czy się udało</div>
+        <div class="trap"><b>Pułapki</b>po <code>getline</code> czytanie dalej z pliku zamiast z linii gubiło co drugą barykadę; samo <code>auto</code> kopiuje to, co funkcja zwraca przez referencję; zapis do nieistniejącego folderu nie zgłasza błędu</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Stan opuszczonej lokacji nie siedzi w pamięci gry, tylko w pliku tekstowym. Przy przejściu najpierw wczytuje się nowa mapa (z <code>assets/</code> i, jeśli jest, z zapisu), potem zapisuje się stara, a dopiero na końcu świat dostaje nową mapę. Kolejność ma znaczenie: zapis po podmianie zapisałby drogę pod nazwą magazynu.</p><p><code>std::ofstream</code> pisze przez <code>&lt;&lt;</code> jak <code>std::cout</code>, ale do folderu, którego nie ma, nie zapisze nic i nie zgłosi błędu. Dlatego najpierw <code>create_directories</code>, a po otwarciu <code>if (!out)</code>. Odczyt idzie linia po linii: <code>getline</code>, potem <code>std::istringstream</code> z tej jednej linii, a <code>if (!(ss &gt;&gt; key &gt;&gt; x &gt;&gt; y &gt;&gt; hp))</code> łapie zepsute linie.</p><p>Barykada z zapisu ma swoje HP, więc <code>placeBarricade</code> dostała trzeci parametr z domyślną wartością. Stare wywołania (spacja w grze) dalej stawiają pełną barykadę, a HP spoza zakresu to wyjątek, bo klasa pilnuje niezmiennika.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/location_save.cpp</span><span>commit 075e338</span></div><pre><code>namespace {
+    <span class="k">const</span> <span class="k">std</span>::filesystem::path <span class="m">SAVE_DIR</span>{<span class="s">"saves"</span>};
+
+    <span class="k">std</span>::filesystem::path <span class="f">savePath</span>(<span class="k">const</span> <span class="k">std</span>::string&amp; mapName) {
+        <span class="k">return</span> <span class="m">SAVE_DIR</span> / (mapName + <span class="s">".usave"</span>);
+    }
+}
+
+<span class="k">void</span> <span class="f">saveLocation</span>(<span class="k">const</span> <span class="t">TileMap</span> &amp;map, <span class="k">const</span> <span class="k">std</span>::string&amp; mapName) {
+    <span class="k">std</span>::filesystem::<span class="f">create_directories</span>(<span class="m">SAVE_DIR</span>);
+    <span class="k">const</span> <span class="k">auto</span> path = <span class="f">savePath</span>(mapName);
+    <span class="k">std</span>::ofstream <span class="f">out</span>(path);
+    <span class="k">if</span> (!out) <span class="k">throw</span> <span class="k">std</span>::<span class="f">runtime_error</span>(<span class="s">"cannot write "</span> + path.<span class="f">string</span>());
+    <span class="k">for</span> (<span class="k">const</span> <span class="k">auto</span>&amp; [pos, hp] : map.<span class="f">getAllBarricadeHp</span>()) {
+        out &lt;&lt; <span class="s">"barricade "</span> &lt;&lt; pos.first &lt;&lt; <span class="s">" "</span> &lt;&lt; pos.second &lt;&lt; <span class="s">" "</span> &lt;&lt; hp &lt;&lt; '\n';
+    }
+}
+
+<span class="t">TileMap</span> <span class="f">loadLocation</span>(<span class="k">const</span> <span class="k">std</span>::string&amp; mapName) {
+    <span class="t">TileMap</span> <span class="f">newMap</span>(mapName);
+    <span class="k">const</span> <span class="k">auto</span> path = <span class="f">savePath</span>(mapName);
+    <span class="k">if</span> (!<span class="k">std</span>::filesystem::<span class="f">exists</span>(path)) {
+        <span class="k">return</span> newMap;
+    }
+    <span class="k">std</span>::ifstream <span class="f">in</span>(path);
+    <span class="k">std</span>::string line;
+    <span class="k">int</span> lineNumber = <span class="n">0</span>;
+    <span class="k">while</span> (<span class="k">std</span>::<span class="f">getline</span>(in, line)) {
+        ++lineNumber;
+        <span class="k">if</span> (!line.<span class="f">empty</span>() &amp;&amp; line.<span class="f">back</span>() == '\r') line.<span class="f">pop_back</span>();
+        <span class="k">if</span> (line.<span class="f">empty</span>()) <span class="k">continue</span>;
+        <span class="k">std</span>::istringstream <span class="f">ss</span>(line);
+        <span class="k">std</span>::string key;
+        <span class="k">int</span> x = <span class="n">0</span>;
+        <span class="k">int</span> y = <span class="n">0</span>;
+        <span class="k">float</span> hp = <span class="n">0</span>;
+        <span class="k">if</span> (!(ss &gt;&gt; key &gt;&gt; x &gt;&gt; y &gt;&gt; hp) || key != <span class="s">"barricade"</span>) {
+            <span class="k">throw</span> <span class="k">std</span>::<span class="f">runtime_error</span>(path.<span class="f">string</span>() + <span class="s">":"</span> + <span class="k">std</span>::<span class="f">to_string</span>(lineNumber) + <span class="s">": bad line: "</span> + line);
+        }
+        newMap.<span class="f">placeBarricade</span>(x, y, hp);
+    }
+    <span class="k">return</span> newMap;
+}
+
+<span class="k">void</span> <span class="f">removeSavedLocations</span>() {
+    <span class="k">std</span>::filesystem::<span class="f">remove_all</span>(<span class="m">SAVE_DIR</span>);
+}</code></pre></div><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 075e338</span></div><pre><code><span class="k">bool</span> <span class="t">TileMap</span>::<span class="f">placeBarricade</span>(<span class="k">int</span> x, <span class="k">int</span> y, <span class="k">const</span> <span class="k">float</span> hp) {
+    <span class="k">if</span> (<span class="f">tileAt</span>(x,y) != <span class="t">Tile</span>::<span class="t">Floor</span>) <span class="k">return</span> <span class="k">false</span>;
+    <span class="k">if</span> (hp &lt;= <span class="n">0</span> || hp &gt; <span class="m">BARRICADE_HP</span>) <span class="k">throw</span> <span class="k">std</span>::<span class="f">invalid_argument</span>(<span class="s">"Barricade hp out of range"</span>);
+    <span class="f">setTile</span>(x, y, <span class="t">Tile</span>::<span class="t">Barricade</span>);
+    barricadeHp_[{x, y}] = hp;
+    <span class="k">return</span> <span class="k">true</span>;
+}</code></pre></div><div class="code"><div class="code-h"><span>src/world.cpp</span><span>commit 075e338</span></div><pre><code><span class="k">void</span> <span class="f">changeMap</span>(<span class="t">World</span>&amp; world, <span class="k">const</span> <span class="t">ExitTile</span>&amp; exit) {
+    <span class="t">TileMap</span> newMap = <span class="f">loadLocation</span>(exit.dest);
+    <span class="k">const</span> <span class="k">auto</span> spawn = newMap.<span class="f">positionAfterSpawn</span>(world.mapName);
+    <span class="k">if</span> (!spawn) {
+        <span class="f">addLog</span>(world, <span class="s">"Nie da sie przejsc"</span>);
+        <span class="k">return</span>;
+    }
+    <span class="f">saveLocation</span>(world.map, world.mapName);
+    world.map = <span class="k">std</span>::<span class="f">move</span>(newMap);
+    world.mapName = exit.dest;
+    world.player.<span class="f">move</span>(*spawn);
+    world.bullets.<span class="f">clear</span>();
+    world.enemies.<span class="f">clear</span>();
+    world.items.<span class="f">clear</span>();
+    <span class="f">addLog</span>(world, <span class="s">"Wchodzisz do: "</span> + exit.name);
+}</code></pre></div><h4>Historia błędów</h4><p>Pierwszy odczyt robił <code>getline(in, line)</code>, a potem <code>in &gt;&gt; key</code>, czyli czytał słowa z następnej linii pliku, a nie z tej w <code>line</code>. Z dwóch barykad wracała jedna. Pomógł ten sam schemat, który był już w parserze map przy liniach z <code>@</code>.</p><p><code>auto barricades = map.getAllBarricadeHp()</code> wygląda jak pożyczenie, ale <code>auto</code> gubi referencję i kopiuje całą <code>std::map</code>. Zostało samo <code>for (const auto&amp; [pos, hp] : map.getAllBarricadeHp())</code>.</p></div></details>
     </div>
   </article>
 
