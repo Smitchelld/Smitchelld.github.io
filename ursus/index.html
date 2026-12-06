@@ -59,7 +59,7 @@ h1 em { color: var(--accent); font-style: italic; }
 .stat-v { font-family: 'DM Serif Display', serif; font-size: 1.6rem; margin-top: 6px; }
 .stat-v small { font-family: 'Space Mono', monospace; font-size: .7rem; color: var(--fg-dim); }
 .bar { height: 4px; background: var(--border2); border-radius: 4px; margin-top: 10px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 15%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+.bar i { display: block; height: 100%; width: 23%; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
 
 /* devlog */
 h2 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 2rem; margin: 80px 0 8px; }
@@ -147,9 +147,9 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="hero-shot"><img src="img/08_fale.png" width="1280" height="720" alt="Noc w Project Ursus: gracz z latarką, w stożku światła nadchodzą wrogowie"></div>
 
     <div class="status">
-      <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">2 <small>/ 13 misji</small></div><div class="bar"><i></i></div></div>
+      <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">3 <small>/ 13 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">Gotowe</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">MVP (misje 1–10) i przebudowa na klasy</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">droga i przejścia między mapami</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">pamięć lokacji</div></div>
     </div>
   </header>
 
@@ -182,10 +182,80 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">20<span>w trakcie</span></div>
+    <div class="num">21<span>w trakcie</span></div>
+    <div>
+      <h3>Pamięć lokacji</h3>
+      <p>Świat zaczyna pamiętać. Barykady postawione w magazynie mają stać po powrocie z drogi, z tym samym HP. Stan opuszczonej mapy trafia do pliku tymczasowego, a nowa gra te pliki kasuje.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">20<span>6.12.2026</span></div>
     <div>
       <h3>Droga</h3>
-      <p>Świat przestaje być jedną mapą. Z magazynu wychodzę drzwiami na drogę, nową lokację, i wracam tą samą drogą. To początek nowego planu: kryjówka jako osobna mapa, warsztat z ulepszeniami, hordy, które co kilka nocy przychodzą pod bazę, i radio, które trzeba naprawić częściami zebranymi w mieście.</p>
+      <a class="shot" href="img/20_droga.png"><img src="img/20_droga.png" width="1280" height="720" loading="lazy" alt="Dwa ekrany obok siebie: po lewej gracz na żółtych drzwiach w lewej ścianie magazynu z napisem Nacisnij E aby przejsc do Droga, po prawej ten sam gracz na drodze przy drzwiach do magazynu, w logu Wchodzisz do: Droga"></a>
+      <p>Świat przestał być jedną mapą. Z magazynu wychodzę drzwiami na drogę, nową lokację, i wracam tą samą drogą. Na drzwiach gra pyta, czy przejść, a <code>E</code> przenosi na drugą mapę: gracz staje obok drzwi powrotnych, kamera od razu na nim.</p>
+      <p>Pliki map dostały linie opisu: nazwę mapy i wyjścia (litera w siatce, dokąd prowadzi, jak się nazywa). Przejście najpierw buduje nową mapę i szuka miejsca dla gracza, a dopiero gdy wszystko się uda, zmienia świat.</p>
+      <div class="learned">
+        <div><b>C++</b><code>std::optional</code> (wyjście albo nic), <code>std::istringstream</code> do czytania linii opisu, konstruktor <code>explicit</code>, kolejność inicjalizacji pól, silna gwarancja przy zmianie mapy</div>
+        <div class="trap"><b>Pułapki</b>argument konstruktora delegującego czytał pole, które jeszcze nie istniało; pozycja drzwi liczona po <code>push_back</code> była o kafel za daleko; <code>IsMouseButtonPressed(KEY_E)</code> kompiluje się, ale pyta o mysz; przejście przez nowy <code>World</code> resetowało całą grę; <code>.value()</code> na pustym <code>optional</code></div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Linie zaczynające się od <code>@</code> to opis mapy, a nie wiersz siatki. Konstruktor mapy wyłapuje je, zanim linia trafi do siatki. <code>std::istringstream</code> robi z jednej linii strumień, więc <code>&gt;&gt;</code> czyta z niej słowa jak z pliku: <code>@exit</code>, literę <code>D</code>, cel <code>road</code>. Resztę linii („Droga”, może być ze spacjami) bierze <code>std::getline</code> po <code>std::ws</code>.</p><p>Litera z siatki zamienia się w kafel <code>Tile::Exit</code>, a jego pozycja trafia do <code>std::map</code> „pozycja → wyjście”. <code>exitAt(x, y)</code> zwraca <code>std::optional</code>: wyjście albo <code>std::nullopt</code>. Gracz po przejściu staje na podłodze obok drzwi, nie na nich, żeby od razu nie wracał.</p><p>Przejście ma silną gwarancję: nowa mapa i miejsce dla gracza powstają najpierw w zmiennych lokalnych. Jeśli coś się nie uda, świat zostaje nietknięty. Kamera mieszka w <code>main</code>, więc to <code>main</code> zauważa zmianę mapy (nazwa przed i po <code>updateWorld</code>) i przestawia kamerę od razu, zamiast pozwolić jej jechać przez pół mapy.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 7b27eb9</span></div><pre><code><span class="k">if</span> (row[<span class="n">0</span>]=='@') {
+    <span class="k">std</span>::istringstream <span class="f">ss</span>(row);
+    <span class="k">std</span>::string buff;
+    ss &gt;&gt; buff;
+    <span class="k">if</span> (buff == <span class="s">"@name"</span>) {
+        <span class="k">std</span>::<span class="f">getline</span>(ss &gt;&gt; <span class="k">std</span>::ws, name_);
+    }<span class="k">else</span> <span class="k">if</span> (buff == <span class="s">"@exit"</span>) {
+        char c;
+        <span class="k">std</span>::string dest;
+        <span class="k">std</span>::string name;
+        ss &gt;&gt; c &gt;&gt; dest;
+        <span class="k">std</span>::<span class="f">getline</span>(ss &gt;&gt; <span class="k">std</span>::ws, name);
+        exits[c] = {.dest = dest, .name = name};
+    }<span class="k">else</span> {
+        <span class="k">throw</span> <span class="k">std</span>::<span class="f">runtime_error</span>(<span class="k">std</span>::<span class="f">string</span>(path) + <span class="s">":"</span> + <span class="k">std</span>::<span class="f">to_string</span>(lineNumber) + <span class="s">": invalid command: "</span> + buff);
+    }
+    <span class="k">continue</span>;
+}</code></pre></div><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 7b27eb9</span></div><pre><code><span class="c">// środek kafla podłogi obok wyjścia prowadzącego do `from`, żeby gracz nie stanął na drzwiach</span>
+<span class="k">std</span>::optional&lt;<span class="t">Vector2</span>&gt; <span class="t">TileMap</span>::<span class="f">positionAfterSpawn</span>(<span class="k">const</span> <span class="k">std</span>::string&amp; from) <span class="k">const</span> {
+    <span class="k">for</span> (<span class="k">const</span> <span class="k">auto</span>&amp; [position, exit] : exitTiles_) {
+        <span class="k">if</span> (exit.name != from) <span class="k">continue</span>;
+        <span class="k">const</span> <span class="k">auto</span> [x, y] = position;
+        <span class="k">for</span> (<span class="k">const</span> <span class="k">auto</span>&amp; [dx, dy] : {<span class="k">std</span>::pair{<span class="n">1</span>, <span class="n">0</span>}, {<span class="n">0</span>, <span class="n">1</span>}, {-<span class="n">1</span>, <span class="n">0</span>}, {<span class="n">0</span>, -<span class="n">1</span>}}) {
+            <span class="k">if</span> (<span class="f">tileAt</span>(x + dx, y + dy) == <span class="t">Tile</span>::<span class="t">Floor</span>) {
+                <span class="k">return</span> <span class="t">Vector2</span>{.x = (x + dx + <span class="n">0.5f</span>) * <span class="m">TILE_SIZE</span>, .y = (y + dy + <span class="n">0.5f</span>) * <span class="m">TILE_SIZE</span>};
+            }
+        }
+    }
+    <span class="k">return</span> <span class="k">std</span>::nullopt;</code></pre></div><div class="code"><div class="code-h"><span>src/world.cpp</span><span>commit 7b27eb9</span></div><pre><code><span class="k">std</span>::optional&lt;<span class="t">ExitTile</span>&gt; <span class="f">exitUnderPlayer</span>(<span class="k">const</span> <span class="t">World</span>&amp; world) {
+    <span class="k">const</span> <span class="t">Vector2</span> position = world.player.<span class="f">position</span>();
+    <span class="k">return</span> world.map.<span class="f">exitAt</span>(static_cast&lt;<span class="k">int</span>&gt;(<span class="k">std</span>::<span class="f">floor</span>(position.x / <span class="m">TILE_SIZE</span>)),
+                            static_cast&lt;<span class="k">int</span>&gt;(<span class="k">std</span>::<span class="f">floor</span>(position.y / <span class="m">TILE_SIZE</span>)));
+}
+
+<span class="c">// najpierw nowa mapa i miejsce dla gracza, dopiero potem zmiany w świecie (silna gwarancja)</span>
+<span class="k">void</span> <span class="f">changeMap</span>(<span class="t">World</span>&amp; world, <span class="k">const</span> <span class="t">ExitTile</span>&amp; exit) {
+    <span class="t">TileMap</span> <span class="f">newMap</span>(exit.name);
+    <span class="k">const</span> <span class="k">auto</span> spawn = newMap.<span class="f">positionAfterSpawn</span>(world.mapName);
+    <span class="k">if</span> (!spawn) {
+        <span class="f">addLog</span>(world, <span class="s">"Nie da sie przejsc"</span>);
+        <span class="k">return</span>;
+    }
+    world.map = <span class="k">std</span>::<span class="f">move</span>(newMap);
+    world.mapName = exit.name;
+    world.player.<span class="f">move</span>(*spawn);
+    world.bullets.<span class="f">clear</span>();
+    world.enemies.<span class="f">clear</span>();
+    world.items.<span class="f">clear</span>();
+    <span class="f">addLog</span>(world, <span class="s">"Wchodzisz do: "</span> + exit.name);
+}</code></pre></div><div class="code"><div class="code-h"><span>src/main.cpp</span><span>commit 7b27eb9</span></div><pre><code><span class="k">if</span> (screen == <span class="t">Screen</span>::<span class="t">Playing</span> &amp;&amp; world.player.<span class="f">isAlive</span>()) {
+    <span class="k">const</span> <span class="k">std</span>::string mapBefore = world.mapName;
+    <span class="f">updateWorld</span>(world, dt, mouse);
+    <span class="k">const</span> <span class="t">Vector2</span> target{.x = world.player.<span class="f">position</span>().x + <span class="n">0.25f</span>*(mouseScreen.x - static_cast&lt;<span class="k">float</span>&gt;(<span class="m">SCREEN_WIDTH</span>)/<span class="n">2</span>)/camera.zoom,
+            .y = world.player.<span class="f">position</span>().y + <span class="n">0.25f</span>*(mouseScreen.y - static_cast&lt;<span class="k">float</span>&gt;(<span class="m">SCREEN_HEIGHT</span>)/<span class="n">2</span>)/camera.zoom};
+    <span class="k">if</span> (world.mapName != mapBefore) camera.target = target;   <span class="c">// nowa mapa: kamera skacze, a clamp w updateCamera przytnie ją do mapy</span>
+    <span class="f">updateCamera</span>(camera, target, world.map, dt);</code></pre></div><h4>Historia błędów</h4><p>Pierwszy domyślny konstruktor delegował do konstruktora z plikiem z argumentem <code>getMapPath(name_)</code>. Argument liczy się, zanim powstaną pola, więc <code>name_</code> było jeszcze puste i gra kończyła się na <code>No such map name: </code>. Nazwa lokacji przeszła do <code>World</code>, nad pole z mapą.</p><p>Pozycja drzwi była liczona po <code>push_back</code>, czyli o jeden kafel w prawo. W magazynie pytanie pojawiało się obok drzwi, a na drodze drzwi wylądowały w kolumnie 50, poza mapą. Dopiero potem wyszły dwa kolejne problemy: przejście przez <code>world = World{...}</code> resetowało zegar i ekwipunek, a po jego usunięciu nikt nie wczytywał nowej mapy, więc <code>.value()</code> na pustym <code>optional</code> rzucało <code>bad_optional_access</code>.</p></div></details>
     </div>
   </article>
 
