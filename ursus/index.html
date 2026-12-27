@@ -149,7 +149,7 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
     <div class="status">
       <div class="stat"><div class="stat-k">Etap 3 · nowe rzeczy</div><div class="stat-v">5 <small>/ 13 misji</small></div><div class="bar"><i></i></div></div>
       <div class="stat"><div class="stat-k">Gotowe</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">MVP (misje 1–10) i przebudowa na klasy</div></div>
-      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">legenda kafli i warsztat</div></div>
+      <div class="stat"><div class="stat-k">Teraz</div><div class="stat-v" style="font-size:1.15rem;line-height:1.3">warsztat i ulepszenia</div></div>
     </div>
   </header>
 
@@ -182,10 +182,94 @@ footer { border-top: 1px solid var(--border); margin-top: 40px; padding: 32px 0 
   <p class="sub">Od najnowszego wpisu. Zrzuty z misji 1–5 zrobiłem później: gra zbudowana z kodu z commita z tamtego dnia, uruchomiona bez okna, zapisana jedna klatka. Wszystko na nich to kod z tamtego etapu.</p>
 
   <article class="entry next">
-    <div class="num">23<span>w trakcie</span></div>
+    <div class="num">24<span>następna</span></div>
+    <div>
+      <h3>Warsztat</h3>
+      <p>Złom przestaje służyć tylko do barykad. W kryjówce stanie warsztat z menu pod <code>E</code>, a w nim ulepszenia broni, latarki i barykad, po trzy poziomy każde. W menu czas stoi.</p>
+    </div>
+  </article>
+
+  <article class="entry">
+    <div class="num">23<span>27.12.2026</span></div>
     <div>
       <h3>Legenda kafli</h3>
-      <p>Plik mapy sam mówi, jak wygląda: na górze legenda „symbol, rodzaj kafla, tekstura”, a w siatce symbole z niej. Nowy wygląd to jedna linia w pliku, bez zmian w kodzie. Droga dostaje asfalt z pasem i trawę, a kryjówka parkiet. Zaraz potem warsztat: ulepszenia broni, latarki i barykad za złom.</p>
+      <a class="shot" href="img/23_legenda.png"><img src="img/23_legenda.png" width="1280" height="720" loading="lazy" alt="Cztery kadry przed i po: droga z szarą podłogą i droga z asfaltem, przerywanym pasem, trawą i drewnianymi drzwiami, kryjówka z szarą podłogą i kryjówka z parkietem"></a>
+      <p>Plik mapy sam mówi, jak wygląda. Nad siatką stoi legenda: symbol, rodzaj kafla i tekstury, a w siatce symbole z niej. Droga dostała asfalt z przerywanym pasem i trawę, kryjówka parkiet, a wyjścia to teraz drewniane drzwi. Każdy kafel pamięta swój symbol, więc po rozbitej barykadzie na trawie zostaje trawa. Literówka w legendzie daje błąd z nazwą pliku i numerem linii, a po <code>F5</code> gra działa dalej na starej mapie.</p>
+      <div class="learned">
+        <div><b>C++</b><code>std::unordered_map</code> z teksturami, których nie da się kopiować, i wczytywanie dopiero przy pierwszym użyciu; pętla <code>while (ss &gt;&gt; txt)</code> na listę o nieznanej długości; lambda z typem zwracanym po strzałce; <code>std::filesystem::exists</code></div>
+        <div class="trap"><b>Pułapki</b>zamienione <code>x</code> i <code>y</code> w indeksie, które dla pierwszych kafli dawały dobry wynik; lambda bez podanego typu gubi referencję i próbuje kopiować teksturę; magazyn tekstur w mapie nie pozwala jej skopiować</div>
+      </div>
+      <details class="more"><summary>Szczegóły</summary><div class="more-in"><h4>Jak to działa</h4><p>Linia <code>@tile , floor tiles/grass1.png tiles/grass2.png</code> to symbol, rodzaj kafla i dowolnie długa lista tekstur. Kilka tekstur to wersje tego samego kafla, a wybór zależy tylko od pozycji, więc podłoga nie miga.</p><p>Kafel trzyma parę: <code>Tile</code> i symbol z pliku. Barykada zmienia tylko pierwsze, więc gra dalej wie, co leży pod skrzynką. Wyjścia nie są w legendzie: to rzecz, którą gra kładzie na mapie, i mają własny obrazek drzwi.</p><p><code>TextureCache</code> mieszka w <code>main</code>, po oknie i poza mapą. Mapa przechowuje same ścieżki, więc można ją kopiować przy <code>F5</code>, a ta sama tekstura służy wszystkim lokacjom.</p><h4>Kod</h4><div class="code"><div class="code-h"><span>assets/road.umap</span><span>commit 276fd88</span></div><pre><code>@name <span class="t">Droga</span>
+@exit M warehouse <span class="t">Magazyn</span>
+@exit K shelter <span class="t">Kryjowka</span>
+@tile . floor tiles/floor1.png tiles/floor2.png tiles/floor3.png tiles/floor4.png
+@tile # wall tiles/wall.png
+@tile , floor tiles/grass1.png tiles/grass2.png
+@tile = floor tiles/asphalt.png
+@tile - floor tiles/lane.png
+
+##K###############################################
+#....#.........#..........#..........#...........#
+#....#.........#..........#..........#...........#
+#....#####.#########.######....#######.......#####
+#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
+#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#
+##.###########,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,###
+#==============================================#=#
+#================================================M
+#------------------------------------------------M
+#================================================M</code></pre></div><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 276fd88</span></div><pre><code>}<span class="k">else</span> <span class="k">if</span> (buff == <span class="s">"@tile"</span>) {
+    char c;
+    <span class="k">std</span>::string typeS;
+    <span class="k">std</span>::string txt;
+    ss &gt;&gt; c &gt;&gt; typeS;
+    <span class="k">if</span> (c &gt;= 'A' &amp;&amp; c &lt;= 'Z')
+        <span class="k">throw</span> <span class="f">lineError</span>(<span class="k">std</span>::<span class="f">string</span>(<span class="s">"capital letter used for texture type: "</span>) + c);
+    <span class="k">if</span> (tilesTypes_.<span class="f">contains</span>(c)) {
+        <span class="k">throw</span> <span class="f">lineError</span>(<span class="k">std</span>::<span class="f">string</span>(<span class="s">"symbol already defined: "</span>) + c);
+    }
+    <span class="t">Tile</span> type;
+    <span class="k">if</span> (typeS == <span class="s">"floor"</span>) type = <span class="t">Tile</span>::<span class="t">Floor</span>;
+    <span class="k">else</span> <span class="k">if</span> (typeS == <span class="s">"wall"</span>) type = <span class="t">Tile</span>::<span class="t">Wall</span>;
+    <span class="k">else</span> {
+        <span class="k">throw</span> <span class="f">lineError</span>(<span class="s">"unknown tile type: "</span> + typeS);
+    }
+    tilesTypes_[c] = {.code = c, .type = type};
+    <span class="k">while</span> (ss &gt;&gt; txt) {
+        <span class="k">std</span>::string texturePath = <span class="m">ASSETS_DIR</span> + txt;
+        <span class="k">if</span> (!<span class="k">std</span>::filesystem::<span class="f">exists</span>(texturePath)) {
+            <span class="k">throw</span> <span class="f">lineError</span>(<span class="s">"no textures file: "</span> + texturePath);
+        }
+        tilesTypes_[c].texturesPaths.<span class="f">emplace_back</span>(<span class="k">std</span>::<span class="f">move</span>(texturePath));
+    }
+    <span class="k">if</span> (tilesTypes_.<span class="f">at</span>(c).texturesPaths.<span class="f">empty</span>())
+        <span class="k">throw</span> <span class="f">lineError</span>(<span class="k">std</span>::<span class="f">string</span>(<span class="s">"no textures for: "</span>) + c);</code></pre></div><div class="code"><div class="code-h"><span>src/tile_map.cpp</span><span>commit 276fd88</span></div><pre><code><span class="k">void</span> <span class="f">drawMap</span>(<span class="k">const</span> <span class="t">TileMap</span>&amp; map, <span class="k">const</span> <span class="t">Sprites</span>&amp; sprites, <span class="t">TextureCache</span>&amp; textureCache) {
+    <span class="k">auto</span> textureAt = [&amp;textureCache, &amp;map](<span class="k">int</span> x, <span class="k">int</span> y)-&gt;<span class="k">const</span> <span class="t">OwnedTexture</span>&amp; {
+        <span class="k">const</span> <span class="k">auto</span>&amp; paths = map.<span class="f">tileTypeAt</span>(x, y).texturesPaths;
+        <span class="k">const</span> <span class="k">auto</span>&amp; currPath = paths.<span class="f">at</span>(static_cast&lt;<span class="k">std</span>::<span class="k">size_t</span>&gt;(x * <span class="n">2137</span> + y * y * <span class="n">7</span>) % paths.<span class="f">size</span>());
+        <span class="k">return</span> textureCache.<span class="f">getTexture</span>(currPath);
+    };
+    <span class="k">for</span> (<span class="k">int</span> y = <span class="n">0</span>; y &lt; map.<span class="f">height</span>(); y++) {
+        <span class="k">for</span> (<span class="k">int</span> x = <span class="n">0</span>; x &lt; map.<span class="f">width</span>(); x++) {
+            <span class="k">const</span> <span class="t">Tile</span> tile = map.<span class="f">tileAt</span>(x, y);
+            <span class="k">if</span> (tile==<span class="t">Tile</span>::<span class="t">Exit</span>) {
+                <span class="f">drawTile</span>(sprites.door, x, y, <span class="m">WHITE</span>);
+                <span class="k">continue</span>;
+            }
+            <span class="k">if</span> (tile == <span class="t">Tile</span>::<span class="t">Wall</span>) {
+                <span class="f">drawTile</span>(<span class="f">textureAt</span>(x, y), x, y, <span class="m">WHITE</span>);
+                <span class="k">continue</span>;
+            }
+            <span class="f">drawTile</span>(<span class="f">textureAt</span>(x, y), x, y, <span class="m">FLOOR_TINT</span>);
+            <span class="k">if</span> (tile == <span class="t">Tile</span>::<span class="t">Barricade</span>) {
+                <span class="f">drawTile</span>(sprites.barricade, x, y, <span class="t">Fade</span>(<span class="m">WHITE</span>, map.<span class="f">barricadeHp</span>(x, y) / <span class="m">BARRICADE_HP</span> * <span class="n">0.6f</span> + <span class="n">0.4f</span>));
+            }
+        }
+    }</code></pre></div><div class="code"><div class="code-h"><span>src/textureCache.cpp</span><span>commit 276fd88</span></div><pre><code><span class="k">const</span> <span class="t">OwnedTexture</span> &amp; <span class="t">TextureCache</span>::<span class="f">getTexture</span>(<span class="k">std</span>::string <span class="k">const</span> &amp; path) {
+    <span class="k">if</span> (!textures_.<span class="f">contains</span>(path))
+        textures_.<span class="f">emplace</span>(path,<span class="t">OwnedTexture</span>(path.<span class="f">c_str</span>()));
+    <span class="k">return</span> textures_.<span class="f">at</span>(path);
+}</code></pre></div><h4>Historia błędów</h4><p>Metoda, która zwraca wpis z legendy dla kafla, liczyła indeks jako <code>x * width_ + y</code> zamiast <code>x + y * width_</code>. Kompilator tego nie widzi, a dla <code>(0, 0)</code> i <code>(1, 1)</code> oba wzory dają to samo. Wyszło dopiero w pierwszym rzędzie kryjówki (26 × 16 = 416 kafli): <code>vector::_M_range_check: __n (which is 416) &gt;= this-&gt;size() (which is 416)</code>, bo <code>16 * 26 + 0 = 416</code>.</p><p>Lambda wybierająca teksturę zwracała wynik <code>getTexture</code>, czyli referencję, ale bez podanego typu lambda zachowuje się jak <code>auto</code> i próbuje zrobić kopię. Tekstury kopiować nie wolno, więc od razu był błąd kompilacji. Pomogło <code>-&gt; const OwnedTexture&amp;</code>.</p></div></details>
     </div>
   </article>
 
